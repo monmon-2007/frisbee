@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LIVE · The Golden Disc Awards</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥏</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/live.css">
+</head>
+<body>
+<div class="board">
+  <header class="bhead">
+    <div>
+      <div class="kicker">North Pole Ultimate Club</div>
+      <h1>The <span class="gold">Golden Disc</span> Awards</h1>
+    </div>
+    <span class="live"><i></i>LIVE</span>
+    <div class="stats">
+      <div class="stat"><b id="ballots">0</b><span>ballots thrown</span></div>
+      <div class="stat fouls"><b id="fouls">0</b><span>🚩 fouls called</span></div>
+      <div class="qr"><img id="qr" alt="QR code to the voting page"><div><b>Scan to vote</b><span id="host"></span></div></div>
+    </div>
+  </header>
+  <section class="cols" id="cols"></section>
+</div>
+
+<div class="ticker" id="ticker"><span class="lab">PLAY-BY-PLAY</span><span>Waiting for the pull…</span></div>
+<div class="banner" id="banner" role="status"></div>
+<div class="foulflash" id="flash"><div><span id="flashCall">🚩 FOUL!</span><small id="flashText"></small></div></div>
+<div class="reactions" id="reactions" aria-hidden="true"></div>
+<button class="sound" id="sound" title="Turn on drumrolls and whistles">🔇 Sound off</button>
+
+<!-- Reveal ceremony -->
+<div class="cer" id="cer" hidden>
+  <div class="cer-inner" id="cerInner"></div>
+</div>
+
+<script type="module" src="/live.js"></script>
+</body>
+</html>

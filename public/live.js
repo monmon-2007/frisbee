@@ -1,0 +1,288 @@
+// The TV: live scoreboard, lead-change banners, referee calls, floating hype, and the reveal ceremony.
+import { $, esc, api, snow, confetti } from '/shared.js';
+
+snow(28);
+
+const ROWS = 8, ROW_H = 72;
+const POLL = 1500;
+$('#host').textContent = location.host;
+$('#qr').src = 'https://api.qrserver.com/v1/create-qr-code/?margin=0&size=200x200&data=' + encodeURIComponent(location.origin + '/');
+
+let prev = null;
+let since = 0;
+const leaders = {};
+
+// ---------- Sound (browsers need one click before audio can play) ----------
+let audio = null;
+$('#sound').addEventListener('click', () => {
+  if (audio) { audio.close(); audio = null; $('#sound').textContent = '🔇 Sound off'; return; }
+  audio = new AudioContext();
+  $('#sound').textContent = '🔊 Sound on';
+  whistle();
+});
+function noise(dur) {
+  const b = audio.createBuffer(1, audio.sampleRate * dur, audio.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = audio.createBufferSource(); s.buffer = b; return s;
+}
+function hit(at, vol, dur = 0.09, freq = 900) {
+  const s = noise(dur), f = audio.createBiquadFilter(), g = audio.createGain();
+  f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8;
+  g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+  s.connect(f).connect(g).connect(audio.destination); s.start(at);
+}
+function drumroll(seconds = 2.2) {
+  if (!audio) return;
+  const t = audio.currentTime;
+  for (let x = 0; x < seconds; x += 0.045) hit(t + x, 0.15 + 0.5 * (x / seconds));
+}
+function crash(at = 0) {
+  if (!audio) return;
+  const t = audio.currentTime + at;
+  hit(t, 1, 0.25, 150);
+  const s = noise(2), f = audio.createBiquadFilter(), g = audio.createGain();
+  f.type = 'highpass'; f.frequency.value = 5000;
+  g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 2);
+  s.connect(f).connect(g).connect(audio.destination); s.start(t);
+}
+function whistle() {
+  if (!audio) return;
+  const t = audio.currentTime, o = audio.createOscillator(), lfo = audio.createOscillator(), lg = audio.createGain(), g = audio.createGain();
+  o.frequency.value = 2800; lfo.frequency.value = 38; lg.gain.value = 180;
+  lfo.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.03);
+  g.gain.setValueAtTime(0.18, t + 0.5); g.gain.linearRampToValueAtTime(0, t + 0.6);
+  o.connect(g).connect(audio.destination);
+  o.start(t); lfo.start(t); o.stop(t + 0.62); lfo.stop(t + 0.62);
+}
+
+// ---------- Polling ----------
+async function tick() {
+  if (document.hidden) return;
+  const r = await api('live' + (since ? `?since=${since}` : ''));
+  if (!r.ok) return;
+  const d = r.data;
+  renderBoard(d);
+  if (prev) {
+    if (prev.settings.sealed && !d.settings.sealed) { confetti(220); crash(); }
+    if (d.fouls > prev.fouls) flashFoul(d.lastCall);
+    floatReactions(d.reactions);
+  }
+  since = Math.max(since, d.now - 1, ...d.reactions.map((x) => x.t));
+  renderCeremony(d);
+  prev = d;
+}
+
+// ---------- Scoreboard ----------
+const label = (i) => (i.by ? `${i.name} (${i.by})` : i.name);
+const thumb = (i, c, cls = 'thumb') => i.image
+  ? `<div class="${cls}" style="background-image:url('${esc(i.image)}')"></div>`
+  : `<div class="${cls} noimg" style="--c:${esc(c.color)}">${esc(c.emoji)}</div>`;
+
+function renderBoard(d) {
+  $('#ballots').textContent = Object.values(d.turnout).reduce((a, b) => a + b, 0);
+  $('#fouls').textContent = d.fouls;
+  const cols = $('#cols');
+  cols.querySelectorAll('.col').forEach((el) => { if (!d.categories[el.dataset.cat]) el.remove(); });
+
+  for (const [key, c] of Object.entries(d.categories)) {
+    let col = cols.querySelector(`[data-cat="${CSS.escape(key)}"]`);
+    if (!col) {
+      col = document.createElement('article');
+      col.className = 'col'; col.dataset.cat = key; col.style.setProperty('--c', c.color);
+      col.innerHTML = `<div class="ctitle"><span class="e">${esc(c.emoji)}</span><div><h2>${esc(c.title)}</h2><div class="s">${esc(c.sub)}${c.wildcard ? ' · WILDCARD' : ''}</div></div><span class="closedtag" hidden>🔒 Closed</span></div>
+        <div class="turn"><div class="bar"><i></i></div><div class="lbl"><span class="tl"></span><span class="tp"></span></div></div>
+        <div class="rows"></div><div class="sealed" hidden><div class="lock">🔒</div><h2>Sealed</h2><p>The Commissioner reveals at the final whistle.</p></div>`;
+      cols.appendChild(col);
+    }
+    const n = d.turnout[key], pct = d.registered ? Math.round((n / d.registered) * 100) : 0;
+    col.querySelector('.turn i').style.width = pct + '%';
+    col.querySelector('.tl').textContent = `${n} of ${d.registered} players voted`;
+    col.querySelector('.tp').textContent = pct + '%';
+    col.querySelector('.closedtag').hidden = d.settings.open[key];
+
+    const rows = col.querySelector('.rows');
+    const sealed = !d.tallies;
+    col.querySelector('.sealed').hidden = !sealed;
+    rows.hidden = sealed;
+    if (sealed) continue;
+
+    const t = d.tallies[key] || {};
+    const items = d.items.filter((i) => i.category === key)
+      .map((i) => ({ ...i, v: t[i.id] || 0 }))
+      .sort((a, b) => b.v - a.v || a.name.localeCompare(b.name));
+    checkLead(key, c, items);
+    const top = items.slice(0, ROWS);
+    const max = Math.max(1, ...top.map((i) => i.v));
+    rows.style.height = top.length * ROW_H + 'px';
+    const keep = new Set(top.map((i) => i.id));
+    rows.querySelectorAll('.row').forEach((el) => { if (!keep.has(el.dataset.id)) el.remove(); });
+    top.forEach((it, idx) => {
+      let el = rows.querySelector(`.row[data-id="${CSS.escape(it.id)}"]`);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'row'; el.dataset.id = it.id;
+        el.innerHTML = `<div class="rank"></div>${thumb(it, c)}
+          <div class="info"><div class="n">${esc(it.name)}</div><div class="b">${esc(it.by)}</div><div class="meter"><i></i></div></div><div class="votes">0</div>`;
+        el.style.transform = `translateY(${top.length * ROW_H}px)`; el.style.opacity = '0';
+        rows.appendChild(el);
+        el.getBoundingClientRect();
+      }
+      el.className = 'row' + (it.v > 0 && it.v === top[0].v ? ' r0' : '');
+      el.style.transform = `translateY(${idx * ROW_H}px)`; el.style.opacity = '1';
+      const rank = 1 + items.filter((o) => o.v > it.v).length;
+      el.querySelector('.rank').textContent = it.v > 0 ? ['🥇', '🥈', '🥉'][rank - 1] || rank : '–';
+      el.querySelector('.meter i').style.width = (it.v / max) * 100 + '%';
+      const vEl = el.querySelector('.votes');
+      if (vEl.textContent !== String(it.v)) {
+        if (prev) { vEl.classList.remove('bump'); void vEl.offsetWidth; vEl.classList.add('bump'); }
+        vEl.textContent = it.v;
+      }
+    });
+  }
+
+  const ago = (ms) => { const s = Math.max(0, Math.round((d.now - ms) / 1000)); return s < 60 ? `${s}s ago` : `${Math.round(s / 60)}m ago`; };
+  const quips = ['Someone just threw a ballot', 'A huck just landed', 'Another vote is in', 'Clean catch, vote counted'];
+  $('#ticker').innerHTML = '<span class="lab">PLAY-BY-PLAY</span>' + (d.activity.length
+    ? d.activity.slice(0, 6).map((a, i) => `<span>${esc(d.categories[a.c].emoji)} ${quips[(a.t + i) % quips.length]} in <b>${esc(d.categories[a.c].title)}</b> · ${ago(a.t)}</span>`).join('')
+    : '<span>Waiting for the pull…</span>');
+}
+
+// ---------- Lead changes ----------
+function checkLead(key, c, items) {
+  const top = items[0]?.v || 0;
+  const lead = top ? items.filter((i) => i.v === top) : [];
+  const sig = lead.map((i) => i.id).sort().join(',');
+  const before = leaders[key];
+  leaders[key] = sig;
+  if (before === undefined || !sig || sig === before) return;
+  if (lead.length === 1) {
+    const lines = ['🔥 HUCK!', '💥 LAYOUT!', '🚀 BREAK MARK!', '🎯 DIME!'];
+    banner(`${lines[Math.floor(Math.random() * lines.length)]} <b>${esc(label(lead[0]))}</b> takes the lead in ${esc(c.emoji)} ${esc(c.title)}!`, c.color);
+  } else {
+    banner(`⚖️ DEAD HEAT in ${esc(c.emoji)} ${esc(c.title)}! ${lead.slice(0, 3).map((i) => `<b>${esc(label(i))}</b>`).join(' · ')}${lead.length > 3 ? ` +${lead.length - 3}` : ''} tied at the top`, c.color);
+  }
+}
+
+const bannerQueue = [];
+function banner(html, color) {
+  bannerQueue.push({ html, color });
+  if (bannerQueue.length === 1) nextBanner();
+}
+function nextBanner() {
+  const b = bannerQueue[0];
+  if (!b) return;
+  const el = $('#banner');
+  el.innerHTML = b.html; el.style.setProperty('--c', b.color);
+  el.classList.add('show');
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => { bannerQueue.shift(); nextBanner(); }, 450); }, 3800);
+}
+
+// ---------- Referee calls ----------
+function flashFoul(c) {
+  whistle();
+  const incog = c?.kind === 'incognito';
+  $('#flashCall').textContent = `${incog ? '🕶️' : '🚩'} ${c?.call || 'FOUL!'}`;
+  $('#flashText').textContent = c?.real
+    ? (incog ? `${c.fake} went undercover… on a phone that looks a lot like ${c.real}'s.` : `${c.real} tried to vote as ${c.fake}! Spirit of the Game is disappointed.`)
+    : (incog ? 'Someone went incognito. The refs are reviewing the tape.' : 'Someone tried to vote as somebody else.');
+  const f = $('#flash');
+  f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
+  clearTimeout(f._h);
+  f._h = setTimeout(() => f.classList.remove('show'), 4200);
+}
+
+// ---------- Hype reactions ----------
+function floatReactions(list) {
+  list.slice(-30).forEach((r, i) => setTimeout(() => {
+    const el = document.createElement('div');
+    el.className = 'rx';
+    el.innerHTML = `<span class="rx-e">${esc(r.e)}</span><span class="rx-n">${esc(r.n || '')}</span>`;
+    el.style.left = 4 + Math.random() * 88 + 'vw';
+    el.style.setProperty('--sway', (Math.random() - 0.5) * 120 + 'px');
+    el.style.animationDuration = 3.5 + Math.random() * 1.5 + 's';
+    $('#reactions').appendChild(el);
+    setTimeout(() => el.remove(), 5200);
+  }, i * (POLL / Math.max(1, Math.min(list.length, 30)))));
+}
+
+// ---------- Reveal ceremony ----------
+let cerKey = null, cerStep = -1;
+function renderCeremony(d) {
+  const c = d.ceremony;
+  const box = $('#cer');
+  if (!c) { box.hidden = true; cerKey = null; cerStep = -1; return; }
+  const key = `${c.cat}:${c.kind}`;
+  if (key === cerKey && c.step === cerStep) return;
+  const advanced = key === cerKey && c.step > cerStep;
+  cerKey = key; cerStep = c.step;
+  box.hidden = false;
+  if (c.kind === 'awards') renderAwards(c, advanced);
+  else renderPodium(c, advanced);
+}
+
+function renderPodium(c, advanced) {
+  const cat = c.category;
+  const max = c.maxStep;
+  const order = max === 3 ? [2, 1, 3] : max === 2 ? [2, 1] : [1];
+  const byPlace = Object.fromEntries(c.places.map((p) => [p.place, p]));
+  const newest = c.step > 0 ? max - c.step + 1 : null; // place revealed by this step
+  const placeName = { 1: '1st', 2: '2nd', 3: '3rd' };
+  const medal = { 1: '🥇', 2: '🥈', 3: '🥉' };
+
+  const slots = order.map((place) => {
+    const p = byPlace[place];
+    const hidden = !p;
+    const pending = advanced && place === newest;
+    const content = p ? `
+      <div class="pod-items">${p.items.map((i) => `<div class="pod-item">${thumb(i, cat, 'pod-ph')}<div class="pod-n">${esc(i.name)}</div>${i.by ? `<div class="pod-b">${esc(i.by)}</div>` : ''}</div>`).join('')}</div>
+      <div class="pod-votes">${p.votes} vote${p.votes === 1 ? '' : 's'}${p.items.length > 1 ? ' · TIE!' : ''}</div>` : '';
+    return `<div class="pod p${place} ${hidden ? 'hidden' : ''} ${pending ? 'pending' : ''}">
+      <div class="pod-card">${hidden ? '<div class="pod-q">?</div>' : content}<div class="pod-drum">🥁</div></div>
+      <div class="pod-block"><span>${medal[place]}</span>${placeName[place]}</div></div>`;
+  }).join('');
+
+  const intro = c.step === 0;
+  $('#cerInner').innerHTML = `
+    <div class="cer-kicker">${esc(cat.emoji)} The Golden Disc for</div>
+    <h1 class="cer-title" style="--c:${esc(cat.color)}">${esc(cat.title)}</h1>
+    <div class="cer-sub">${esc(cat.sub)}</div>
+    ${intro ? '<div class="cer-intro"><div class="cer-disc"></div><p>…and the nominees have been tallied.</p></div>' : `<div class="podium">${slots}</div>`}`;
+
+  if (advanced) {
+    drumroll(2.2);
+    setTimeout(() => {
+      const el = $('#cerInner .pod.pending');
+      if (el) el.classList.remove('pending');
+      crash();
+      if (newest === 1) { confetti(260); setTimeout(() => confetti(160), 700); }
+    }, 2300);
+  }
+}
+
+function renderAwards(c, advanced) {
+  const cards = c.awards.map((a, i) => `
+    <div class="aw ${advanced && i === c.awards.length - 1 ? 'pending' : ''}">
+      <div class="aw-e">${esc(a.emoji)}</div><div class="aw-t">${esc(a.title)}</div>
+      <div class="aw-w">${a.winners.map(esc).join(' · ')}</div>
+      <div class="aw-b">${esc(a.blurb)}</div><div class="aw-d">${esc(a.detail || '')}</div>
+      <div class="pod-drum">🥁</div></div>`).join('');
+  $('#cerInner').innerHTML = `
+    <div class="cer-kicker">🏅 End-of-night</div>
+    <h1 class="cer-title" style="--c:#ffc94a">Superlatives</h1>
+    <div class="cer-sub">${c.step === 0 ? 'Nobody voted for these. You earned them anyway.' : `${c.step} of ${c.maxStep}`}</div>
+    ${c.step === 0 ? '<div class="cer-intro"><div class="cer-disc"></div></div>' : `<div class="awards">${cards}</div>`}`;
+  if (advanced) {
+    drumroll(1.6);
+    setTimeout(() => {
+      $('#cerInner .aw.pending')?.classList.remove('pending');
+      crash();
+      if (c.step === c.maxStep) confetti(200);
+    }, 1700);
+  }
+}
+
+tick();
+setInterval(tick, POLL);
+document.addEventListener('visibilitychange', tick);

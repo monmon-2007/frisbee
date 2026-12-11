@@ -1,0 +1,12 @@
+{
+  "name": "golden-disc-awards",
+  "private": true,
+  "type": "module",
+  "description": "Live voting for the frisbee group's Christmas party",
+  "scripts": {
+    "dev": "node dev-server.js"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.34.0"
+  }
+}

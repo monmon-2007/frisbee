@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1328">
+  <title>The Golden Disc Awards 🥏</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥏</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main class="wrap">
+
+  <!-- Check in -->
+  <section class="screen" id="s-login">
+    <div class="hero">
+      <div class="disc-hero" aria-hidden="true"><div class="d"></div><div class="hat">🎅</div></div>
+      <div class="kicker">North Pole Ultimate Club · Christmas Party</div>
+      <h1>The <span class="gold">Golden Disc</span> Awards</h1>
+      <p class="lede">Best main dish, best dessert, ugliest sweater.<br>Three picks per category. Make every throw count.</p>
+    </div>
+    <form class="panel login" id="loginForm" autocomplete="on">
+      <label class="field"><span>First name</span><input id="first" name="given-name" autocomplete="given-name" required></label>
+      <label class="field"><span>Last name</span><input id="last" name="family-name" autocomplete="family-name" required></label>
+      <div class="error" id="loginErr" role="alert"></div>
+      <button class="btn block" id="loginBtn" type="submit">Step onto the field 🥏</button>
+    </form>
+    <p class="foot">One phone, one player. The refs are watching. 👀<br><a href="/live">📺 Live scoreboard</a></p>
+  </section>
+
+  <!-- Pick a category -->
+  <section class="screen" id="s-cats">
+    <div class="topbar">
+      <span class="chip"><span class="dot"></span><span class="whoami"></span></span>
+      <button class="btn small ghost switch">🔄 Switch player</button>
+    </div>
+    <div class="kicker">Pick your line</div>
+    <h2 id="catsTitle">Which award are we voting on?</h2>
+    <div class="cats" id="cats"></div>
+    <div class="extras">
+      <button class="extra" id="goPredict"><span>🔮</span><b>Predict the winners</b><small>Guess right, win The Oracle</small></button>
+      <button class="extra" id="goJersey"><span>🎽</span><b>My jersey</b><small>Your official player card</small></button>
+    </div>
+    <p class="foot"><a href="/live">📺 Watch the live scoreboard</a></p>
+  </section>
+
+  <!-- Vote -->
+  <section class="screen" id="s-vote">
+    <div class="vhead">
+      <button class="back" data-back aria-label="Back">←</button>
+      <div><div class="kicker" id="voteSub"></div><h2 id="voteTitle"></h2></div>
+    </div>
+    <p class="lede" id="voteHint"></p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- Predict -->
+  <section class="screen" id="s-predict">
+    <div class="vhead">
+      <button class="back" data-back aria-label="Back">←</button>
+      <div><div class="kicker">🔮 The Oracle</div><h2>Who's taking gold?</h2></div>
+    </div>
+    <p class="lede">Pick the one entry you think wins each category. Change your mind as often as you like until voting for that category closes. This doesn't affect anyone's votes.</p>
+    <div id="predictList"></div>
+  </section>
+
+  <!-- Jersey / all done -->
+  <section class="screen finish" id="s-done">
+    <div class="topbar">
+      <button class="back" data-back aria-label="Back">←</button>
+      <button class="btn small ghost switch">🔄 Switch player</button>
+    </div>
+    <div class="kicker" id="doneKicker">Full field sweep</div>
+    <h1 id="doneTitle">That's game! <span class="gold">🏆</span></h1>
+    <p class="lede" id="doneLede">All your votes are in. Here's your official player card: screenshot it, flex it.</p>
+    <div class="jersey-wrap" id="jersey"></div>
+    <img id="doneGif" src="/img/christmas_thanks_animation.gif" alt="Animated Christmas thank-you">
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap">
+      <a class="btn" href="/live">📺 Live scoreboard</a>
+      <button class="btn ghost" id="donePredict">🔮 Predict winners</button>
+    </div>
+  </section>
+</main>
+
+<div class="tray" id="tray">
+  <div class="slots" id="slots"></div>
+  <div class="count" id="trayCount"></div>
+  <button class="btn" id="submitBtn">Throw it 🥏</button>
+</div>
+
+<div class="hype" id="hype" aria-label="Send a reaction to the big screen">
+  <span class="hype-lab">Hype the TV</span>
+  <div class="hype-btns" id="hypeBtns"></div>
+</div>
+
+<div class="overlay lightbox" id="lightbox"><img alt=""></div>
+
+<!-- Same phone, different name -->
+<div class="overlay foul" id="foul" role="alertdialog" aria-labelledby="foulCall" aria-describedby="foulText">
+  <div class="foul-card">
+    <div class="foul-flag">🚩</div>
+    <div class="foul-call" id="foulCall">FOUL!</div>
+    <p class="foul-text" id="foulText"></p>
+    <p class="foul-ref">This phone is registered to <b id="foulReal"></b>. One phone, one ballot. 🎅</p>
+    <div class="stack">
+      <button class="btn red block" id="foulBack"></button>
+      <button class="btn ghost block" id="foulShare">We're honestly sharing a phone</button>
+    </div>
+    <p class="foul-ref" id="foulShareMsg" hidden style="margin:16px 0 0">
+      No problem. Find the Commissioner and show them this code: <span class="code" id="foulCode"></span><br>They can approve this phone for a second player.
+    </p>
+  </div>
+</div>
+
+<!-- Private tab that looks like someone else's phone -->
+<div class="overlay foul sneaky" id="sneaky" role="alertdialog" aria-labelledby="sneakyCall" aria-describedby="sneakyText">
+  <div class="foul-card">
+    <div class="foul-flag">🕶️</div>
+    <div class="foul-call" id="sneakyCall">INCOGNITO!</div>
+    <p class="foul-text" id="sneakyText"></p>
+    <p class="foul-ref">The refs saw a private tab on a phone that looks just like one that voted as someone else.</p>
+    <div class="stack">
+      <button class="btn red block" id="sneakyBack"></button>
+      <button class="btn ghost block" id="sneakyPlead"></button>
+    </div>
+    <p class="foul-ref" style="margin:14px 0 0;font-size:12px">Pleading innocent lets you in, but the Commissioner gets your name on the replay. 🎥</p>
+  </div>
+</div>
+
+<script type="module" src="/vote.js"></script>
+</body>
+</html>

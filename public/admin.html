@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Commissioner's Booth · Golden Disc Awards</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .wrap { max-width: 1100px; }
+    .sec { margin-top: 18px; }
+    .sec h2 { font-size: 20px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+    .sec h3 { font-size: 16px; margin: 20px 0 10px; display: flex; align-items: center; gap: 8px; }
+    .n { font-family: var(--body); font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.12); }
+    .hint { color: var(--muted); font-size: 14px; margin: 0 0 12px; line-height: 1.45; }
+    .toggles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+    .tg { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-radius: 14px; background: rgba(0,0,0,.2); border: 1px solid var(--panel-line); }
+    .tg small { color: var(--muted); }
+    .sw { position: relative; width: 54px; height: 30px; flex: none; }
+    .sw input { opacity: 0; width: 0; height: 0; }
+    .sw span { position: absolute; inset: 0; border-radius: 30px; background: #3a4566; cursor: pointer; transition: .2s; }
+    .sw span::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: .2s; }
+    .sw input:checked + span { background: #22c55e; }
+    .sw input:checked + span::after { transform: translateX(24px); }
+    .sw input:focus-visible + span { outline: 3px solid var(--gold); }
+    .list { display: grid; gap: 8px; }
+    .li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.2); border: 1px solid var(--panel-line); flex-wrap: wrap; }
+    .li .grow { flex: 1; min-width: 160px; }
+    .li small { color: var(--muted); }
+    .li .th { width: 46px; height: 46px; border-radius: 10px; background: #1a2546 center / cover; flex: none; display: grid; place-items: center; font-size: 22px; }
+    .li input { background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; width: 100%; }
+    .li input:hover, .li input:focus { border-color: var(--panel-line); outline: none; background: rgba(0,0,0,.25); }
+    .catbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .catbar button.on { background: var(--gold); color: #2a1a00; border-color: var(--gold); }
+    .addform { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--panel-line); }
+    .addform .field { margin: 0; }
+    .foulrow b { color: #ff9aa2; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--panel-line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .danger { border-color: rgba(230, 57, 70, .5); }
+    .row-btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .warn { padding: 12px 16px; border-radius: 12px; background: rgba(255, 201, 74, .15); border: 1px solid rgba(255, 201, 74, .5); margin-top: 14px; }
+    .empty { color: var(--muted); font-size: 14px; }
+    .cer-panel { border-color: rgba(255, 201, 74, .6); background: linear-gradient(135deg, rgba(255, 201, 74, .12), rgba(255,255,255,.04)); }
+    .cer-status { font-size: 15px; margin: 12px 0 0; }
+    .cer-status b { color: var(--gold); }
+    .big-next { font-size: 20px; padding: 18px 34px; }
+    .aw-prev { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .aw-prev div { padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.2); border: 1px solid var(--panel-line); font-size: 14px; }
+    .flag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.12); white-space: nowrap; }
+    .flag.pleaded { background: rgba(230, 57, 70, .3); }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <section class="screen" id="s-login">
+    <div class="hero">
+      <div style="font-size:64px">🎅🥏</div>
+      <div class="kicker">Staff only</div>
+      <h1>Commissioner's <span class="gold">Booth</span></h1>
+    </div>
+    <form class="panel login" id="loginForm">
+      <label class="field"><span>Password</span><input type="password" id="pw" autocomplete="current-password" required></label>
+      <div class="error" id="loginErr"></div>
+      <button class="btn block">Enter the booth</button>
+    </form>
+  </section>
+
+  <section class="screen" id="s-main">
+    <div class="topbar">
+      <div><div class="kicker">Golden Disc Awards</div><h2>Commissioner's Booth 🎅</h2></div>
+      <div class="row-btns"><a class="btn small" href="/live" target="_blank">📺 Open scoreboard</a><button class="btn small ghost" id="logout">Lock</button></div>
+    </div>
+    <div id="storageWarn"></div>
+
+    <div class="panel sec cer-panel">
+      <h2>🏆 Reveal ceremony</h2>
+      <p class="hint">Takes over the TV. Starting a category closes its voting and freezes the results, then each press of <b>Next</b> plays a drumroll and reveals the next place: 3rd, 2nd, then 1st with confetti. Finish the night with the <b>Superlatives</b>. Tip: click "Sound off" on the TV once so the drumrolls play.</p>
+      <div class="row-btns">
+        <label class="field" style="margin:0;min-width:240px"><span>Category</span><select id="cerCat"></select></label>
+        <button class="btn" id="cerStart">▶ Start</button>
+        <button class="btn ghost small" id="cerPrev">◀ Back</button>
+        <button class="btn big-next" id="cerNext">Next reveal 🥁</button>
+        <button class="btn ghost small" id="cerEnd">End ceremony</button>
+      </div>
+      <p class="cer-status" id="cerStatus"></p>
+    </div>
+
+    <div class="panel sec">
+      <h2>Game controls</h2>
+      <div class="toggles" id="toggles"></div>
+    </div>
+
+    <div class="panel sec">
+      <h2>Categories</h2>
+      <p class="hint">Add a wildcard award on the fly, like "Best Dance Move" or "Most Likely to Hammer Throw the Turkey". Then add its entries below (a photo is optional).</p>
+      <div class="list" id="catList"></div>
+      <form class="addform" id="catForm">
+        <label class="field"><span>Emoji</span><input id="cEmoji" placeholder="💃" maxlength="8"></label>
+        <label class="field"><span>Award name</span><input id="cTitle" placeholder="Best Dance Move" required></label>
+        <label class="field"><span>Subtitle</span><input id="cSub" placeholder="Wildcard award"></label>
+        <button class="btn">+ Add wildcard</button>
+      </form>
+    </div>
+
+    <div class="panel sec">
+      <h2>Entries</h2>
+      <div class="catbar" id="catbar"></div>
+      <div class="list" id="items"></div>
+      <form class="addform" id="addForm">
+        <label class="field"><span>Name</span><input id="aName" placeholder="Reindeer Monstrosity" required></label>
+        <label class="field"><span>By</span><input id="aBy" placeholder="Mark A."></label>
+        <label class="field"><span>Photo</span><input id="aFile" type="file" accept="image/*" capture="environment"></label>
+        <label class="field"><span>…or image URL</span><input id="aUrl" placeholder="/img/main/… or https://…"></label>
+        <button class="btn" id="addBtn">+ Add entry</button>
+      </form>
+    </div>
+
+    <div class="panel sec">
+      <h2>🚩 Referee's desk</h2>
+      <h3>Fouls <span class="n" id="foulN">0</span></h3>
+      <p class="hint">A phone that belongs to one person tried to log in as someone else, and was blocked. If they really are sharing a phone, press Pardon and the second person can vote from it.</p>
+      <div class="list" id="fouls"></div>
+      <h3>🕶️ Incognito <span class="n" id="sneakN">0</span></h3>
+      <p class="hint"><b>Challenged</b>: a private tab looked like a phone that recently voted under another name, and got the "INCOGNITO!" screen. <b>Pleaded innocent</b>: they insisted and got in, so check the replay and remove their ballot below if it smells off. Identical phones can look the same, so a plea may be genuine. <b>Incognito</b>: just used a private tab, nothing suspicious.</p>
+      <div class="list" id="sneaky"></div>
+      <h3>🕵️ Lookalike hints <span class="n" id="suspN">0</span></h3>
+      <p class="hint">A normal (non-private) browser looked like a phone someone else used in the last 30 minutes. Almost always just two identical phones; nobody was blocked.</p>
+      <div class="list" id="suspects"></div>
+    </div>
+
+    <div class="panel sec">
+      <h2>🏅 Superlatives preview</h2>
+      <p class="hint">What the TV would hand out right now. <span id="predN"></span></p>
+      <div class="aw-prev" id="awards"></div>
+    </div>
+
+    <div class="panel sec">
+      <h2>Roster</h2>
+      <form class="addform" id="voterForm" style="border:0;padding:0;margin:0">
+        <label class="field"><span>Add a late arrival (First Last)</span><input id="vName" required></label>
+        <button class="btn">+ Add voter</button>
+      </form>
+      <div class="list" id="extraVoters" style="margin-top:12px"></div>
+    </div>
+
+    <div class="panel sec">
+      <h2>Ballots <span class="n" id="ballotN">0</span></h2>
+      <div class="row-btns" style="margin-bottom:12px"><button class="btn small" id="exportBtn">⬇ Export results (CSV)</button></div>
+      <div style="overflow-x:auto"><table id="ballots"></table></div>
+    </div>
+
+    <div class="panel sec danger">
+      <h2>Danger zone</h2>
+      <div class="row-btns">
+        <button class="btn small red" data-danger="clearVotes">Clear all votes</button>
+        <button class="btn small red" data-danger="resetDevices">Forget all devices & fouls</button>
+        <button class="btn small red" data-danger="clearCategoryItems">Delete all entries in selected category</button>
+        <button class="btn small ghost" data-danger="resetItems">Restore last year's entries</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="/admin.js"></script>
+</body>
+</html>
