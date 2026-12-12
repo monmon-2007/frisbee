@@ -146,7 +146,7 @@ const ACTIONS = {
       img = `/api/image?id=${id}`;
     }
     const items = await getItems();
-    items.push({ id, name: String(name).trim().slice(0, 80), by: String(by || '').trim().slice(0, 60), image: img, category });
+    items.push({ id, name: String(name).trim().slice(0, 80), by: category === 'sweater' ? '' : String(by || '').trim().slice(0, 60), image: img, category });
     await saveItems(items);
     return { id };
   },

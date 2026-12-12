@@ -92,6 +92,9 @@ function render() {
     return `<button class="btn small ghost ${k === cat ? 'on' : ''}" data-cat="${esc(k)}">${esc(c.emoji)} ${esc(c.sub)} (${n})</button>`;
   }).join('');
   document.querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => { cat = b.dataset.cat; render(); }; });
+  // Sweater entries are just a name and a photo: no "By" field.
+  $('#aByField').hidden = cat === 'sweater';
+  $('#aName').placeholder = cat === 'sweater' ? 'Mark Awad' : 'Reindeer Monstrosity';
   const t = live.tallies?.[cat] || {};
   const items = live.items.filter((i) => i.category === cat);
   $('#items').innerHTML = items.length ? items.map((i) => `
@@ -171,7 +174,7 @@ $('#addForm').addEventListener('submit', async (e) => {
   const btn = $('#addBtn'); btn.disabled = true;
   try {
     const f = $('#aFile').files[0];
-    const r = await act('addItem', { category: cat, name: $('#aName').value, by: $('#aBy').value, imageData: f ? await shrink(f) : undefined });
+    const r = await act('addItem', { category: cat, name: $('#aName').value, by: cat === 'sweater' ? '' : $('#aBy').value, imageData: f ? await shrink(f) : undefined });
     if (r.ok) { e.target.reset(); toast('Entry added 🎉'); }
   } finally { btn.disabled = false; }
 });
