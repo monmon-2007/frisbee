@@ -60,3 +60,19 @@ export function confetti(n = 120) {
     ).onfinish = () => c.remove();
   }
 }
+
+// Every player's jersey colours and number come from their name, so the phone
+// and the TV draw the same jersey without storing anything.
+const JERSEY_COLORS = [['#e63946', '#fff'], ['#1f7a4d', '#ffc94a'], ['#ffc94a', '#10172e'], ['#2a6fdb', '#fff'], ['#7b2cbf', '#ffc94a']];
+export function hashOf(s) { let h = 2166136261; for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+export function jerseyOf(name) {
+  const h = hashOf(name.toLowerCase());
+  const [bg, fg] = JERSEY_COLORS[h % JERSEY_COLORS.length];
+  const n = h % 100;
+  return { h, bg, fg, num: n < 10 && h % 7 === 0 ? '0' + n : String(n), last: name.split(' ').slice(1).join(' ') || name };
+}
+// A small jersey to use as a player's avatar.
+export const miniJersey = (name) => {
+  const j = jerseyOf(name);
+  return `<span class="mini-jersey" style="--jb:${j.bg};--jf:${j.fg}" aria-hidden="true"><i>${esc(j.num)}</i></span>`;
+};

@@ -44,6 +44,10 @@
     <div class="extras">
       <button class="extra" id="goPredict"><span>🔮</span><b>Predict the winners</b><small>Guess right, win The Oracle</small></button>
       <button class="extra" id="goJersey"><span>🎽</span><b>My jersey</b><small>Your official player card</small></button>
+      <form class="extra wide mic" id="micForm" autocomplete="off">
+        <span>🎙️</span><b>Say it on the TV</b><small>Your comment shows in the crew's commentary booth, with your jersey.</small>
+        <div class="mic-row"><input id="micText" maxlength="100" placeholder="That molokhia is elite…" enterkeyhint="send"><button class="btn small" id="micBtn" type="submit">Send</button></div>
+      </form>
       <button class="extra wide" id="goBribe"><span>🍪</span><b>Bribe the Commissioner</b><small>Totally legal. Probably. Results not guaranteed.</small></button>
     </div>
     <p class="foot"><a href="/live">📺 Watch the live scoreboard</a></p>
@@ -101,6 +105,17 @@
 <div class="overlay lightbox" id="lightbox"><img alt=""></div>
 
 <!-- Bribe refused (it is always refused) -->
+<!-- Spam / bad words: Thomas takes the mic -->
+<div class="overlay gag" id="spam" role="alertdialog" aria-labelledby="spamTitle">
+  <div class="gag-card spam-card">
+    <div class="spam-photo"><img src="/img/cast/security.jpg" alt="Thomas, Head of Security"><span class="spam-shades">🕶️</span><span class="spam-mic">🎙️</span></div>
+    <div class="stamp spam-stamp">MIC CONFISCATED</div>
+    <h3 id="spamTitle"></h3>
+    <p class="gag-why" id="spamWhy"></p>
+    <button class="btn block" id="spamOk">Yes, Thomas 😔</button>
+  </div>
+</div>
+
 <div class="overlay gag" id="bribe" role="alertdialog" aria-labelledby="bribeTitle">
   <div class="gag-card">
     <div class="gag-emoji" id="bribeWho">🍪</div>

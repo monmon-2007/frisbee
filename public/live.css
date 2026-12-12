@@ -176,3 +176,9 @@
   font-weight: 600; animation: capPop .35s cubic-bezier(.2, 1.8, .4, 1); box-shadow: 0 8px 22px rgba(0,0,0,.35); }
 .booth-say .line b { display: block; font-family: var(--display); font-weight: 400; font-size: 11px; letter-spacing: .08em; color: var(--c); text-transform: uppercase; }
 .booth-say .line::before { content: ''; position: absolute; left: -7px; top: 50%; translate: 0 -50%; border: 8px solid transparent; border-right-color: #fff; border-left: 0; }
+
+/* A comment from the crowd, with the player's jersey */
+.booth-say .line.fan { display: flex; align-items: center; gap: 12px; background: #fff8e1; }
+.booth-say .line.fan b { color: #b5651d; }
+.booth-say .line.fan .mini-jersey { --size: clamp(40px, 3.4vw, 58px); }
+.booth-say .line.fan::before { border-right-color: #fff8e1; }

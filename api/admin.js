@@ -36,8 +36,10 @@ export default async function handler(req, res) {
       });
     }
     ballots.sort((a, b) => a.name.localeCompare(b.name));
+    const [comments, muted] = await Promise.all([store.lrange('comments', 0, 29), store.smembers('commentMuted')]);
     return send(res, 200, {
       storage: store.kind,
+      comments: comments.map((c) => JSON.parse(c)).map((c) => ({ ...c, muted: muted.includes(c.u) })),
       fouls: fouls.map((f) => JSON.parse(f)),
       sneaky: sneaky.map((s) => JSON.parse(s)),
       suspects: suspects.map((s) => JSON.parse(s)),
@@ -80,6 +82,9 @@ const ACTIONS = {
   },
   async setSealed({ sealed }) { await store.hset('settings', { sealed: sealed ? '1' : '0' }); },
   async setNameFouls({ on }) { await store.hset('settings', { nameFouls: on ? '1' : '0' }); },
+  async setComments({ on }) { await store.hset('settings', { comments: on ? '1' : '0' }); },
+  // Take someone's microphone away (or give it back). Their comments also stop showing on the TV.
+  async muteCommenter({ uid, on }) { if (on) await store.sadd('commentMuted', String(uid)); else await store.srem('commentMuted', String(uid)); },
 
   // ---- reveal ceremony ----
   async ceremonyStart({ category }) {
@@ -195,7 +200,7 @@ const ACTIONS = {
     for (const u of await store.smembers('predictors')) uids.add(u);
     await store.del(...[...uids].flatMap((u) => [`votes:${u}`, `pred:${u}`]));
     await store.del(...cats.flatMap((c) => [`tally:${c}`, `voted:${c}`]), 'activity', 'predictors', 'firstVoteAt', 'reactions', 'reactAt', 'ceremony:snap',
-      'selfPassBy', 'bribesBy', 'bribeAt', 'gags');
+      'selfPassBy', 'bribesBy', 'bribeAt', 'gags', 'comments', 'commentAt', 'commentMuted');
     await store.hset('settings', { ceremony: '' });
     return { cleared: uids.size };
   },

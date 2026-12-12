@@ -61,10 +61,22 @@ function render() {
     <label class="tg"><span>📺 <b>Show results on scoreboard</b><br><small>${live.settings.sealed ? 'Sealed: turn on to reveal (confetti!)' : 'Live results visible'}</small></span>
     <span class="sw"><input type="checkbox" id="reveal" ${live.settings.sealed ? '' : 'checked'}><span></span></span></label>
     <label class="tg"><span>🚩 <b>Name & shame fouls on TV</b><br><small>${live.settings.nameFouls ? '"Mina tried to vote as Mark!"' : 'TV just says "FOUL!"'}</small></span>
-    <span class="sw"><input type="checkbox" id="nameFouls" ${live.settings.nameFouls ? 'checked' : ''}><span></span></span></label>`;
+    <span class="sw"><input type="checkbox" id="nameFouls" ${live.settings.nameFouls ? 'checked' : ''}><span></span></span></label>
+    <label class="tg"><span>🎙️ <b>Live comments on TV</b><br><small>${live.settings.comments ? 'Players can post to the commentary booth' : 'Comment box is closed'}</small></span>
+    <span class="sw"><input type="checkbox" id="commentsOn" ${live.settings.comments ? 'checked' : ''}><span></span></span></label>`;
   document.querySelectorAll('[data-open]').forEach((el) => { el.onchange = () => act('setOpen', { category: el.dataset.open, open: el.checked }); });
   $('#reveal').onchange = (e) => act('setSealed', { sealed: !e.target.checked });
   $('#nameFouls').onchange = (e) => act('setNameFouls', { on: e.target.checked });
+  $('#commentsOn').onchange = (e) => act('setComments', { on: e.target.checked });
+
+  // ---- Live comments ----
+  const cm = admin.comments || [];
+  $('#commentN').textContent = cm.length;
+  $('#comments').innerHTML = cm.length ? cm.map((c) => `
+    <div class="li ${c.muted ? 'muted' : ''}"><div class="grow"><b>${esc(c.n)}</b> ${time(c.t)}<br>${esc(c.x)}</div>
+    <button class="btn small ghost" data-mute="${esc(c.u)}" data-on="${c.muted ? '' : '1'}">${c.muted ? 'Unmute' : '🔇 Mute'}</button></div>`).join('')
+    : '<p class="empty">No comments yet. 🎙️</p>';
+  document.querySelectorAll('[data-mute]').forEach((b) => { b.onclick = () => act('muteCommenter', { uid: b.dataset.mute, on: !!b.dataset.on }); });
 
   // ---- Categories ----
   $('#catList').innerHTML = Object.entries(C).map(([k, c]) => `

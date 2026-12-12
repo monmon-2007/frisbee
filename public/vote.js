@@ -1,4 +1,4 @@
-import { $, esc, api, snow, toast } from '/shared.js';
+import { $, esc, api, snow, toast, jerseyOf, miniJersey } from '/shared.js';
 import { CAST, castKey, head, shades, cameo } from '/cast.js';
 
 snow();
@@ -444,6 +444,49 @@ $('#sureNo').addEventListener('click', (e) => {
 });
 $('#sureYes').addEventListener('click', () => { $('#sure').classList.remove('show'); submitVote(); });
 
+// ---------- Live comments (the TV's commentary booth) ----------
+const SPAM_LINES = [
+  ['Sir/Madam, this is a Christmas party.', 'Thomas has confiscated your microphone. You may have it back when you calm down. 🕶️'],
+  ['Easy, Shakespeare.', "One comment every 20 seconds. Thomas is holding your mic until then. 🕶️"],
+  ['Breaking news: you talk a lot.', 'The commentary booth has a waiting list. Thomas put you at the bottom. 🕶️'],
+  ['Spam detected.', "Thomas doesn't even like spam on his plate. Your mic is in his pocket now. 🕶️"],
+];
+const RUDE_LINES = [
+  ['Whoa there.', 'Thomas read that and said absolutely not. Keep it Christmas-friendly. 🎄'],
+  ["Not on Marina's list.", "That word isn't checked in at this party. Try again, nicely. 📋"],
+];
+let spamN = 0;
+function micConfiscated(rude) {
+  const [title, why] = (rude ? RUDE_LINES : SPAM_LINES)[spamN++ % (rude ? RUDE_LINES : SPAM_LINES).length];
+  $('#spamTitle').textContent = title;
+  $('#spamWhy').textContent = why;
+  const card = $('#spam .spam-card');
+  card.classList.remove('go'); void card.offsetWidth; card.classList.add('go');
+  $('#spam').classList.add('show');
+  navigator.vibrate?.([60, 40, 60]);
+}
+$('#spamOk').addEventListener('click', () => $('#spam').classList.remove('show'));
+$('#micForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = $('#micText').value.trim();
+  if (!text) return;
+  const btn = $('#micBtn');
+  btn.disabled = true;
+  try {
+    const r = await api('comment', { body: { token: state.session.token, text } });
+    if (r.status === 429) return micConfiscated(false);
+    if (r.status === 400 && /Thomas/.test(r.data.error || '')) return micConfiscated(true);
+    if (!r.ok) return toast(r.data.error || 'The mic cut out. Try again.');
+    $('#micText').value = '';
+    cameo(pick2(['checkin', 'rudolph', 'pres']), pick2([
+      "🎙️ You're on the TV! Look up.",
+      "🎙️ Comment's live. The whole room can see it. No pressure.",
+      '🎙️ On air! Mark is already reading it out loud.',
+    ]), 3200);
+  } finally { btn.disabled = false; }
+});
+const pick2 = (a) => a[Math.floor(Math.random() * a.length)];
+
 // ---------- Predictions ----------
 async function goPredict() {
   await loadLive();
@@ -488,20 +531,14 @@ const NICKNAMES = ['Huck Norris', 'The Flick of Bel-Air', 'Sir Lay-Out', 'Captai
   'Jolly Old Saint Hucklas', 'The Gingerbread Deep Threat', 'The Grinch Who Stole the Disc', 'Eggnog in the End Zone', 'Silent Night Defender', 'Jingle Bell Hammer'];
 const POSITIONS = ['Sweater Critic', 'Head Food Taster', 'Dessert Sommelier', 'Sideline Heckler', 'Spirit Captain', 'Chief Snack Handler',
   'Professional Cake Cutter', 'Eggnog Cup Defender', 'Deep Deep Deep', 'Hammer Specialist', 'Bench Warmer Supreme', 'Ornament Handler'];
-const JERSEY_COLORS = [['#e63946', '#fff'], ['#1f7a4d', '#ffc94a'], ['#ffc94a', '#10172e'], ['#2a6fdb', '#fff'], ['#7b2cbf', '#ffc94a']];
-
-function hashOf(s) { let h = 2166136261; for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 
 function goJersey(finished) {
   const name = state.session.name;
-  const h = hashOf(name.toLowerCase());
-  const [bg, fg] = JERSEY_COLORS[h % JERSEY_COLORS.length];
-  const num = h % 100;
-  const last = name.split(' ').slice(1).join(' ') || name;
+  const { h, bg, fg, num, last } = jerseyOf(name);
   const voted = Object.keys(cats()).filter((c) => state.session.votes[c]).length;
   $('#jersey').innerHTML = `
     <div class="jersey" style="--jb:${bg};--jf:${fg}">
-      <div class="j-shape"><div class="j-last">${esc(last.toUpperCase())}</div><div class="j-num">${num < 10 && h % 7 === 0 ? '0' + num : num}</div><div class="j-badge">🥏</div></div>
+      <div class="j-shape"><div class="j-last">${esc(last.toUpperCase())}</div><div class="j-num">${num}</div><div class="j-badge">🥏</div></div>
       <div class="j-card">
         <div class="j-nick">“${esc(NICKNAMES[h % NICKNAMES.length])}”</div>
         <div class="j-name">${esc(name)}</div>

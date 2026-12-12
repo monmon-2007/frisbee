@@ -28,6 +28,7 @@
     .sw input:checked + span::after { transform: translateX(24px); }
     .sw input:focus-visible + span { outline: 3px solid var(--gold); }
     .list { display: grid; gap: 8px; }
+    .li.muted { opacity: .5; text-decoration: line-through; }
     .li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.2); border: 1px solid var(--panel-line); flex-wrap: wrap; }
     .li .grow { flex: 1; min-width: 160px; }
     .li small { color: var(--muted); }
@@ -131,6 +132,12 @@
       <h3>🕵️ Lookalike hints <span class="n" id="suspN">0</span></h3>
       <p class="hint">A normal (non-private) browser looked like a phone someone else used in the last 30 minutes. Almost always just two identical phones; nobody was blocked.</p>
       <div class="list" id="suspects"></div>
+    </div>
+
+    <div class="panel sec">
+      <h2>🎙️ Live comments <span class="n" id="commentN">0</span></h2>
+      <p class="hint">What players posted to the TV's commentary booth, newest first. <b>Mute</b> takes away that player's mic and hides their comments that haven't shown yet. Rude words are blocked automatically, and each player can post once every 20 seconds.</p>
+      <div class="list" id="comments"></div>
     </div>
 
     <div class="panel sec">

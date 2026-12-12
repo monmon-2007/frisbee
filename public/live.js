@@ -1,5 +1,5 @@
 // The TV: live scoreboard, lead-change banners, referee calls, floating hype, and the reveal ceremony.
-import { $, esc, api, snow, confetti } from '/shared.js';
+import { $, esc, api, snow, confetti, miniJersey } from '/shared.js';
 import { CAST, castKey, head, shades } from '/cast.js';
 
 snow(28);
@@ -70,10 +70,11 @@ async function tick() {
     if (d.fouls > prev.fouls) { flashFoul(d.lastCall); setTimeout(() => say(pick(FOUL_LINES), true), 11500); }
     floatReactions(d.reactions);
     boothReact(d.reactions);
+    (d.comments || []).forEach(boothComment);
     boothBallots(d);
     (d.gags || []).forEach(showGag);
   }
-  since = Math.max(since, d.now - 1, ...d.reactions.map((x) => x.t), ...(d.gags || []).map((x) => x.t));
+  since = Math.max(since, d.now - 1, ...d.reactions.map((x) => x.t), ...(d.gags || []).map((x) => x.t), ...(d.comments || []).map((x) => x.t));
   renderCeremony(d);
   prev = d;
 }
@@ -251,9 +252,9 @@ const fill = (t, extra = {}) => t
 const boothQ = [];
 let boothBusy = false, lastTalk = Date.now(), lastBallotTalk = 0;
 const thanked = {};
-function say(convo, urgent = false) {
+function say(convo, urgent = false, room = 2) {
   if (urgent) boothQ.unshift(convo);
-  else if (boothQ.length < 2) boothQ.push(convo);
+  else if (boothQ.length < room) boothQ.push(convo);
   if (!boothBusy) nextTalk();
 }
 function setSpeaker(k) {
@@ -262,7 +263,8 @@ function setSpeaker(k) {
     s.classList.toggle('on', on);
     // Everyone else turns to look at whoever is talking.
     const me = SEATS.indexOf(k);
-    s.style.setProperty('--look', !k || on ? '0deg' : (i < me ? '12deg' : '-12deg'));
+    // A comment from the crowd: everyone turns toward the speech bubble.
+    s.style.setProperty('--look', k === 'fan' ? '10deg' : !k || on ? '0deg' : (i < me ? '12deg' : '-12deg'));
     s.querySelector('.chead').className = `chead ${on ? 'talk' : ''}`;
   });
 }
@@ -278,14 +280,30 @@ function nextTalk() {
   let i = 0;
   const step = () => {
     if (i >= convo.length) return setTimeout(nextTalk, 1800);
-    const [k, text] = convo[i++];
+    const [k, text, fan] = convo[i++];
     setSpeaker(k);
     const el = $('#boothSay');
-    el.innerHTML = `<div class="line" style="--c:${CAST[k].color}"><b>${esc(SHORT[k])}</b>${esc(text)}</div>`;
+    el.innerHTML = k === 'fan'
+      ? `<div class="line fan">${miniJersey(fan)}<div><b>${esc(fan)} · from the crowd</b>${esc(text)}</div></div>`
+      : `<div class="line" style="--c:${CAST[k].color}"><b>${esc(SHORT[k])}</b>${esc(text)}</div>`;
     lastTalk = Date.now();
     setTimeout(step, Math.min(7500, 2800 + text.length * 50));
   };
   step();
+}
+// Comments players send from their phones, with a crew reply now and then.
+function boothComment(c) {
+  const first = c.n.split(' ')[0];
+  const convo = [['fan', c.x, c.n]];
+  if (Math.random() < 0.35) convo.push(pick([
+    ['pres', `The President has read your comment, ${first}. 🫡 It is now law.`],
+    ['checkin', `Noted, ${first}. Adding that to the list. 📋`],
+    ['rudolph', `${first} gets it. 🦌`],
+    ['security', `Comment verified. ${first} may continue. 🕶️`],
+    ['rudolph', `Strong words, ${first}. My antlers agree.`],
+    ['checkin', `Thank you, ${first}! 📋 Checked in AND heard.`],
+  ]));
+  say(convo, false, 8);
 }
 // Hooks called from the poll loop and the event handlers.
 function boothBallots(d) {

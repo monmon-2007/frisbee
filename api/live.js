@@ -9,9 +9,10 @@ import { getItems, getCategories, getSettings, voterMap, isAdmin, send, method }
 export default async function handler(req, res) {
   if (!method(req, res, 'GET')) return;
   const categories = await getCategories();
-  const [items, settings, voters, foulCount, activity, reactions, lastFoul, lastSneak, gags] = await Promise.all([
+  const [items, settings, voters, foulCount, activity, reactions, lastFoul, lastSneak, gags, comments, muted] = await Promise.all([
     getItems(), getSettings(categories), voterMap(), store.get('foulCount'), store.lrange('activity', 0, 7),
     store.lrange('reactions', 0, 39), store.lrange('fouls', 0, 0), store.lrange('sneaky', 0, 0), store.lrange('gags', 0, 19),
+    store.lrange('comments', 0, 19), store.smembers('commentMuted'),
   ]);
   const showTallies = !settings.sealed || isAdmin(req);
 
@@ -47,6 +48,10 @@ export default async function handler(req, res) {
     // Self-passes and bribe attempts, for TV banners. Anonymous when Name & shame is off.
     gags: gags.map((g) => JSON.parse(g)).filter((g) => g.t > since).reverse()
       .map((g) => (settings.nameFouls ? g : { ...g, n: null })),
+    // Player comments for the commentary booth (never who sent what to whom beyond their own name).
+    comments: settings.comments
+      ? comments.map((c) => JSON.parse(c)).filter((c) => c.t > since && !muted.includes(c.u)).reverse().map(({ t, n, x }) => ({ t, n, x }))
+      : [],
     ceremony: await ceremonyView(settings.ceremony),
     now: Date.now(),
   });
