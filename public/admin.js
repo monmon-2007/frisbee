@@ -159,7 +159,7 @@ $('#addForm').addEventListener('submit', async (e) => {
   const btn = $('#addBtn'); btn.disabled = true;
   try {
     const f = $('#aFile').files[0];
-    const r = await act('addItem', { category: cat, name: $('#aName').value, by: $('#aBy').value, image: $('#aUrl').value, imageData: f ? await shrink(f) : undefined });
+    const r = await act('addItem', { category: cat, name: $('#aName').value, by: $('#aBy').value, imageData: f ? await shrink(f) : undefined });
     if (r.ok) { e.target.reset(); toast('Entry added 🎉'); }
   } finally { btn.disabled = false; }
 });

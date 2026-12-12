@@ -130,11 +130,11 @@ const ACTIONS = {
   },
 
   // ---- entries ----
-  async addItem({ category, name, by, image, imageData }) {
+  async addItem({ category, name, by, imageData }) {
     await needCat(category);
     need(String(name || '').trim(), 'Give the entry a name');
     const id = crypto.randomBytes(6).toString('base64url');
-    let img = String(image || '').trim();
+    let img = '';
     if (imageData) {
       need(/^data:image\/(jpeg|png|webp);base64,/.test(imageData) && imageData.length < 900_000, 'Photo too large or not an image');
       await store.set(`img:${id}`, imageData);
