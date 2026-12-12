@@ -322,6 +322,29 @@ function floatReactions(list) {
 }
 
 // ---------- Reveal ceremony ----------
+// Each category is presented by one of the crew, who reacts to every place revealed.
+const PRESENTERS = {
+  main: { k: 'pres', intro: 'By order of President Kero…', say: {
+    3: 'A respectable bronze. 🫡 Everyone eats tonight.',
+    2: 'So close! The President salutes you. 🫡',
+    1: "By executive order, this is the people's champion! 🫡🏆" } },
+  dessert: { k: 'checkin', intro: 'Marina checked in every dessert. Now she checks out the winners…', say: {
+    3: 'Checked in at third! 📋',
+    2: 'Second place: checked, confirmed, delicious. 📋',
+    1: 'And the sweetest thing on my list tonight is… ✨📋' } },
+  sweater: { k: 'rudolph', intro: 'Presented by Mark, in antlers. No conflict of interest. Probably…', say: {
+    3: 'Bronze. My antlers approve. 🦌',
+    2: 'Silver. Almost as good as mine. 🦌',
+    1: "Fine. FINE. It's uglier than mine. Congratulations. 🦌👑" } },
+  _: { k: 'security', intro: 'Thomas has secured these results. They were never in danger. Mostly…', say: {
+    3: 'Third place. Verified. 🕶️',
+    2: 'Second place. No tampering detected. 🕶️',
+    1: 'The winner. I checked twice. 🕶️🏆' } },
+};
+// Who hands out each superlative.
+const AWARD_HOST = { corrupt: 'pres', spirit: 'security', sneaky: 'security', selfpass: 'security', fastest: 'checkin', stalled: 'checkin' };
+const castHead = (k, cls = 'talk') => head(k, cls, k === 'security' ? shades : '');
+
 let cerKey = null, cerStep = -1;
 function renderCeremony(d) {
   const c = d.ceremony;
@@ -358,17 +381,24 @@ function renderPodium(c, advanced) {
   }).join('');
 
   const intro = c.step === 0;
+  const host = PRESENTERS[c.cat] || PRESENTERS._;
+  const said = c.step > 0 ? host.say[newest] : '';
   $('#cerInner').innerHTML = `
     <div class="cer-kicker">${esc(cat.emoji)} The Golden Disc for</div>
     <h1 class="cer-title" style="--c:${esc(cat.color)}">${esc(cat.title)}</h1>
     <div class="cer-sub">${esc(cat.sub)}</div>
-    ${intro ? `<div class="cer-intro"><div class="cer-disc"></div><p class="cer-pres">${head('pres', 'talk')}<span>By order of President Kero…</span></p><p>…the nominees have been tallied.<br>${({ 1: 'Only the champion', 2: 'The top 2', 3: 'The top 3' })[c.limit] || `The top ${c.limit || 3}`} take the podium.</p></div>` : `<div class="podium">${slots}</div>`}`;
+    ${intro ? `<div class="cer-intro"><div class="cer-disc"></div><p class="cer-pres">${castHead(host.k)}<span>${esc(host.intro)}</span></p><p>…the nominees have been tallied.<br>${({ 1: 'Only the champion', 2: 'The top 2', 3: 'The top 3' })[c.limit] || `The top ${c.limit || 3}`} take the podium.</p></div>` : `<div class="podium">${slots}</div>`}
+    ${said ? `<div class="cer-host ${advanced ? 'wait' : ''}">${castHead(host.k, newest === 1 ? 'boing' : 'talk')}<div class="bubble">${esc(said)}</div></div>` : ''}`;
 
+  // The presenter says their line, then gets out of the way of the podium.
+  clearTimeout(renderPodium.hostT);
+  renderPodium.hostT = setTimeout(() => $('#cerInner .cer-host')?.classList.add('wait'), advanced ? 8300 : 6000);
   if (advanced) {
     drumroll(2.2);
     setTimeout(() => {
       const el = $('#cerInner .pod.pending');
       if (el) el.classList.remove('pending');
+      $('#cerInner .cer-host')?.classList.remove('wait');
       crash();
       if (newest === 1) { confetti(260); setTimeout(() => confetti(160), 700); }
     }, 2300);
@@ -378,7 +408,7 @@ function renderPodium(c, advanced) {
 function renderAwards(c, advanced) {
   const cards = c.awards.map((a, i) => `
     <div class="aw ${advanced && i === c.awards.length - 1 ? 'pending' : ''}">
-      <div class="aw-e">${esc(a.emoji)}</div><div class="aw-t">${esc(a.title)}</div>
+      <div class="aw-e">${esc(a.emoji)}</div><div class="aw-host">${castHead(AWARD_HOST[a.key] || 'rudolph', '')}</div><div class="aw-t">${esc(a.title)}</div>
       <div class="aw-w">${a.winners.map(esc).join(' · ')}</div>
       <div class="aw-b">${esc(a.blurb)}</div><div class="aw-d">${esc(a.detail || '')}</div>
       <div class="pod-drum">🥁</div></div>`).join('');

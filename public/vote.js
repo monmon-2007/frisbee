@@ -267,8 +267,8 @@ $('#cats').addEventListener('click', (e) => {
   const b = e.target.closest('.cat');
   if (!b) return;
   const key = b.dataset.cat;
-  if (state.session.votes[key]) return toast('Already thrown! One vote per category. 🥏');
-  if (!state.live.settings.open[key]) return toast('The Commissioner closed this one. 🔒');
+  if (state.session.votes[key]) return cameo('security', 'You already voted here. 🕶️ Nice try. I saw that.', 3200);
+  if (!state.live.settings.open[key]) return cameo('pres', 'Voting on this one is closed. 🔒 Executive decision. Take it up with Congress.', 3500);
   openCategory(key);
 });
 
@@ -304,7 +304,7 @@ $('#grid').addEventListener('click', (e) => {
   const id = card.dataset.id;
   const i = state.picks.indexOf(id);
   if (i >= 0) state.picks.splice(i, 1);
-  else if (state.picks.length >= state.live.maxPicks) return toast(`Max ${state.live.maxPicks} picks. Tap one to drop it.`);
+  else if (state.picks.length >= state.live.maxPicks) return cameo('rudolph', `Whoa, max ${state.live.maxPicks} picks! 🦌 Even Santa only has one sleigh. Tap one to drop it.`, 3500);
   else { state.picks.push(id); navigator.vibrate?.(15); }
   renderPicks();
 });
@@ -473,7 +473,12 @@ $('#predictList').addEventListener('click', async (e) => {
   if (expired(r)) return;
   if (!r.ok) { toast(r.data.error); return goPredict(); }
   state.session.predictions = { ...(state.session.predictions || {}), [b.dataset.cat]: b.dataset.id };
-  toast('🔮 Locked in. The Oracle has spoken.');
+  const [pk, pline] = [
+    ['rudolph', '🔮 Prediction locked. My antlers say… maybe. 🦌'],
+    ['checkin', "🔮 Prediction noted. I'm writing it on my list. In pen. 📋"],
+    ['security', "🔮 Prediction logged. If you're right, I'll pretend I knew. 🕶️"],
+  ][Math.floor(Math.random() * 3)];
+  cameo(pk, pline, 3200);
   goPredict();
 });
 
@@ -510,7 +515,7 @@ function goJersey(finished) {
   $('#doneLede').textContent = done ? "All your votes are in. Here's your official player card: screenshot it, flex it." : 'Screenshot it, flex it, then go finish your ballots.';
   $('#doneGif').hidden = !done;
   show('s-done');
-  if (finished && done) setTimeout(() => toast('🎽 Jersey issued. Wear it with pride.'), 400);
+  if (finished && done) setTimeout(() => cameo('checkin', '🎽 All voted! You are officially checked OUT. Go eat dessert. 📋', 4500), 400);
 }
 $('#goJersey').addEventListener('click', () => goJersey(false));
 
