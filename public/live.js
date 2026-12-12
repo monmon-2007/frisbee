@@ -67,8 +67,10 @@ async function tick() {
   renderBoard(d);
   if (prev) {
     if (prev.settings.sealed && !d.settings.sealed) { confetti(220); crash(); }
-    if (d.fouls > prev.fouls) flashFoul(d.lastCall);
+    if (d.fouls > prev.fouls) { flashFoul(d.lastCall); setTimeout(() => say(pick(FOUL_LINES), true), 11500); }
     floatReactions(d.reactions);
+    boothReact(d.reactions);
+    boothBallots(d);
     (d.gags || []).forEach(showGag);
   }
   since = Math.max(since, d.now - 1, ...d.reactions.map((x) => x.t), ...(d.gags || []).map((x) => x.t));
@@ -175,39 +177,145 @@ function showGag(g) {
   if (g.k === 'selfpass') {
     const c = prev?.categories?.[g.c];
     banner(`🪞 SELF-PASS! ${who} just voted for their own <b>${esc(g.x)}</b>. Illegal in ultimate, legal at Christmas… but we all saw it.`, c?.color || '#9b5de5');
+    const first = g.n ? g.n.split(' ')[0] : 'Someone';
+    say(pick([
+      [['security', `${first} voted for their own dish. 🕶️ I saw it.`], ['pres', "It's allowed."], ['security', "I know. I'm still writing it down."]],
+      [['checkin', `${first} just voted for… ${first}. 📋`], ['rudolph', 'Bold. Respect. 🦌']],
+    ]), true);
   } else if (g.k === 'bribe') {
     banner(g.v
       ? `${head('pres', 'talk')} 🫡 PRESIDENTIAL VETO! ${who} tried to bribe their way to the top with ${esc(g.x)}. <b>President Kero said no.</b>`
       : `🍪 BRIBERY ALERT! ${who} just tried to bribe the Commissioner with ${esc(g.x)}. <b>DENIED.</b>`, g.v ? '#3a86ff' : '#f4a261');
     whistle();
+    const first = g.n ? g.n.split(' ')[0] : 'Someone';
+    say(g.v
+      ? [['pres', `I personally vetoed ${first}'s bribe. 🫡`], ['security', 'Should I escort them out?'], ['pres', 'No. Give them a plate. We include everyone here.']]
+      : pick([
+        [['rudolph', `Wait, ${first} offered ${g.x}?`], ['checkin', 'Denied, Mark.'], ['rudolph', '…I was going to say we should counter-offer. 🦌']],
+        [['security', `${first} just tried to bribe the Commissioner. 🕶️`], ['checkin', 'Adding it to the list. 📋']],
+      ]), true);
   }
 }
 
 const bannerQueue = [];
 
 // ---------- The organizers drop in now and then ----------
-// Executive orders from the President, plus notes from the rest of the crew.
-const CAST_LINES = [
-  ['pres', '📜 EXECUTIVE ORDER #1: Nobody goes home until everyone has voted. — President Kero'],
-  ['pres', "📜 EXECUTIVE ORDER #7: Everyone gets a plate. Everyone gets a vote. Everyone gets in the group photo. — President Kero"],
-  ['pres', '📜 EXECUTIVE ORDER #12: The last slice of baklava belongs to the people. — President Kero'],
-  ['pres', "📜 EXECUTIVE ORDER #23: If someone's standing alone, go say hi. That's an order. — President Kero"],
-  ['pres', '📜 EXECUTIVE ORDER #40: Bribes go through the Commissioner. Vetoes go through me. — President Kero'],
-  ['checkin', '📋 MARINA AT THE CHECK-IN DESK: {n} players have voted so far. If you snuck past me, I know who you are.'],
-  ['checkin', "📋 Reminder from Marina: one phone, one player. She's got the list. She's got the memory."],
-  ['rudolph', '🦌 Mark has inspected every sweater in the room. Several are under investigation. His own is the standard.'],
-  ['rudolph', "🦌 Mark's antlers are picking up a strong signal: someone hasn't voted for dessert yet."],
-  ['security', '🕶️ THOMAS, HEAD OF SECURITY: All exits are watched. All phones are watched. The baklava is especially watched.'],
-  ['security', "🕶️ Thomas reports: zero successful ballot-stuffers tonight. Several unsuccessful ones. He has names."],
+// ---------- Crew commentary booth ----------
+// Kero, Marina, Mark and Thomas sit in the corner of the board, react to what
+// happens, and banter with each other when it's quiet.
+const SEATS = ['pres', 'checkin', 'rudolph', 'security'];
+const SHORT = { pres: 'Kero', checkin: 'Marina', rudolph: 'Mark', security: 'Thomas' };
+$('#boothSeats').innerHTML = SEATS.map((k) => `<div class="seat" data-k="${k}">${head(k, '', k === 'security' ? shades : '')}<span>${SHORT[k]}</span></div>`).join('');
+
+// Quiet-time chatter. Each entry is a little conversation.
+const BANTER = [
+  [['pres', 'Thomas, status report?'], ['security', 'All quiet. Too quiet. 🕶️'], ['rudolph', "That's because everyone's eating."]],
+  [['rudolph', 'Does anyone else think MY sweater should be in the running?'], ['checkin', "Mark, you can't nominate yourself."], ['security', 'He tried. Twice. I have it on camera. 🕶️']],
+  [['checkin', "I've checked in {n} ballots tonight. 📋"], ['pres', 'Outstanding work. 🫡 Executive medal incoming.'], ['checkin', 'Can the medal be baklava?']],
+  [['pres', 'Reminder: nobody eats alone tonight. Executive order. 🫡'], ['rudolph', 'Does that include the dessert table?'], ['pres', 'ESPECIALLY the dessert table.']],
+  [['security', 'Someone tried to vote from an incognito tab earlier.'], ['checkin', "Did they think we wouldn't notice?"], ['security', 'They always think that. 🕶️']],
+  [['rudolph', 'My antlers are picking up something…'], ['checkin', 'Wi-Fi?'], ['rudolph', '…unvoted dessert. 🦌']],
+  [['checkin', 'Mark, the antlers are blocking the TV.'], ['rudolph', 'Marina. The antlers ARE the TV. 🦌']],
+  [['pres', 'Scan the QR code, people! Democracy needs you. 🫡'], ['checkin', 'And I need you to spell your name right. 📋']],
+  [['security', "I've been watching the baklava for an hour."], ['pres', 'Has anyone touched it?'], ['security', 'Mark. Four times. 🕶️'], ['rudolph', "That's slander. It was three."]],
+  [['rudolph', 'Kero, can I get a presidential pardon for my sweater?'], ['pres', 'Request denied. 🫡 The sweater must face the people.']],
+  [['checkin', "Fun fact: I know everyone's full name tonight."], ['security', 'Fun fact: I know where everyone is standing. 🕶️'], ['rudolph', 'Fun fact: I know where the cookies are.'], ['pres', "…That's the most useful one."]],
+  [['pres', '📜 Executive Order #12: the last slice of baklava belongs to the people.'], ['security', "I'll be enforcing that personally. 🕶️"]],
+  [['pres', "📜 Executive Order #23: if someone's standing alone, go say hi."], ['checkin', "I'll be checking. I have a list. 📋"]],
+  [['rudolph', 'Rate my sweater out of ten, Thomas.'], ['security', 'Classified.'], ['rudolph', "That's not a number."], ['security', "Neither is your sweater's score. 🕶️"]],
 ];
-let castIdx = Math.floor(Math.random() * CAST_LINES.length);
-function castDrop() {
-  if (bannerQueue.length || prev?.ceremony || $('#flash').classList.contains('show')) return;
-  const [k, line] = CAST_LINES[castIdx++ % CAST_LINES.length];
-  const voted = Math.max(0, ...Object.values(prev?.turnout || {}));
-  banner(`${head(k, 'talk', k === 'security' ? shades : '')}<span>${esc(line).replace('{n}', `<b>${voted}</b>`)}</span>`, CAST[k].color);
+// Only when the results are sealed.
+const SEALED_BANTER = [
+  [['pres', "So… who's winning?"], ['security', 'Classified. 🕶️'], ['pres', "I'm the President."], ['security', 'Still classified.']],
+  [['rudolph', 'Can I just peek at the sweater votes?'], ['security', 'The results are sealed, Mark.'], ['rudolph', 'With what?'], ['security', 'With me. 🕶️']],
+];
+// When ballots come in, the crew member who presents that category reacts.
+const HOST_OF = { main: 'pres', dessert: 'checkin', sweater: 'rudolph' };
+const BALLOT_LINES = {
+  pres: ['Another vote for The Huddle Feast! 🫡 Democracy is delicious.', 'The people have spoken. With their mouths full. 🫡', 'A ballot for {cat}! Every vote counts. I counted it. 🫡'],
+  checkin: ['New {cat} ballot, checked in! 📋', "Another dessert vote. I'm keeping a list. 📋", 'Ballot received. Name verified. Sugar levels: high. 📋'],
+  rudolph: ['A sweater vote! 🦌 The tension is unbearable.', "Someone voted for a sweater that isn't mine. Interesting. 🦌", 'Another {cat} ballot. My antlers are tingling. 🦌'],
+  security: ['Ballot in for {cat}. Verified. 🕶️', 'Another vote. Clean. I checked. 🕶️'],
+};
+const FOUL_LINES = [
+  [['security', 'Told you. I see everything. 🕶️'], ['checkin', 'And I have the list to prove it. 📋']],
+  [['pres', 'Thomas, was that…'], ['security', 'Yes. 🕶️'], ['pres', 'On my watch?!']],
+  [['checkin', "That phone was already checked in! I KNEW it. 📋"], ['security', 'Good catch. 🕶️']],
+  [['rudolph', 'Somebody call a foul!'], ['security', 'Already did. 🕶️']],
+];
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const fill = (t, extra = {}) => t
+  .replace('{n}', Object.values(prev?.turnout || {}).reduce((a, b) => a + b, 0))
+  .replace('{cat}', extra.cat || 'this one').replace('{who}', extra.who || 'Someone');
+
+const boothQ = [];
+let boothBusy = false, lastTalk = Date.now(), lastBallotTalk = 0;
+const thanked = {};
+function say(convo, urgent = false) {
+  if (urgent) boothQ.unshift(convo);
+  else if (boothQ.length < 2) boothQ.push(convo);
+  if (!boothBusy) nextTalk();
 }
-setTimeout(() => { castDrop(); setInterval(castDrop, 75000); }, 20000);
+function setSpeaker(k) {
+  document.querySelectorAll('#boothSeats .seat').forEach((s, i) => {
+    const on = s.dataset.k === k;
+    s.classList.toggle('on', on);
+    // Everyone else turns to look at whoever is talking.
+    const me = SEATS.indexOf(k);
+    s.style.setProperty('--look', !k || on ? '0deg' : (i < me ? '12deg' : '-12deg'));
+    s.querySelector('.chead').className = `chead ${on ? 'talk' : ''}`;
+  });
+}
+function nextTalk() {
+  const convo = boothQ.shift();
+  if (!convo) {
+    boothBusy = false;
+    setSpeaker(null);
+    $('#boothSay').innerHTML = '<span class="booth-lab">📺 Crew commentary booth</span>';
+    return;
+  }
+  boothBusy = true;
+  let i = 0;
+  const step = () => {
+    if (i >= convo.length) return setTimeout(nextTalk, 1800);
+    const [k, text] = convo[i++];
+    setSpeaker(k);
+    const el = $('#boothSay');
+    el.innerHTML = `<div class="line" style="--c:${CAST[k].color}"><b>${esc(SHORT[k])}</b>${esc(text)}</div>`;
+    lastTalk = Date.now();
+    setTimeout(step, Math.min(7500, 2800 + text.length * 50));
+  };
+  step();
+}
+// Hooks called from the poll loop and the event handlers.
+function boothBallots(d) {
+  if (!prev || Date.now() - lastBallotTalk < 15000 || boothQ.length) return;
+  const cat = Object.keys(d.turnout).find((c) => d.turnout[c] > (prev.turnout[c] || 0));
+  if (!cat) return;
+  lastBallotTalk = Date.now();
+  const k = HOST_OF[cat] || 'security';
+  say([[k, fill(pick(BALLOT_LINES[k]), { cat: d.categories[cat]?.title })]]);
+}
+function boothReact(list) {
+  list.forEach((r) => {
+    const k = castKey(r.e);
+    if (!k || !r.n || Date.now() - (thanked[k] || 0) < 20000) return;
+    thanked[k] = Date.now();
+    const first = r.n.split(' ')[0];
+    say([[k, pick({
+      pres: [`Thank you, ${first}. 🫡 Your support has been noted in the presidential record.`, `${first} just saluted me. 🫡 Ambassador position available.`],
+      checkin: [`Aww, ${first}! 📋 You're my favourite name on the list. Don't tell the others.`, `${first} sent love from the crowd! Checked in AND appreciated. 📋`],
+      rudolph: [`${first} approves of the antlers! 🦌 Finally, someone with taste.`, `Shout-out to ${first}. 🦌 You may touch the antlers. Once.`],
+      security: [`${first} is watching me watch them. 🕶️ Respect.`, `I see you, ${first}. 🕶️ I always see you.`],
+    }[k])]]);
+  });
+}
+setInterval(() => {
+  if (boothBusy || prev?.ceremony || $('#flash').classList.contains('show')) return;
+  if (Date.now() - lastTalk < 20000) return;
+  const pool = prev?.settings?.sealed ? [...BANTER, ...SEALED_BANTER] : BANTER;
+  say(pick(pool).map(([k, t]) => [k, fill(t)]));
+}, 3000);
 function banner(html, color) {
   bannerQueue.push({ html, color });
   if (bannerQueue.length === 1) nextBanner();
