@@ -8,16 +8,16 @@ export const CAST = {
     hype: '🫡 MR. PRESIDENT', color: '#3a86ff',
   },
   checkin: {
-    name: '', title: 'The Check-in Queen', head: '/img/cast/checkin-head.jpg', photo: '/img/cast/checkin.jpg',
-    hype: '📋 CHECKED IN!', color: '#ff4d8d',
+    name: 'Marina', title: 'Marina · Check-in Queen', head: '/img/cast/checkin-head.jpg', photo: '/img/cast/checkin.jpg',
+    hype: '📋 MARINA CHECKED YOU IN', color: '#ff4d8d',
   },
   rudolph: {
-    name: '', title: 'Rudolph', head: '/img/cast/rudolph-head.jpg', photo: '/img/cast/rudolph.jpg',
-    hype: '🦌 RUDOLPH APPROVES', color: '#e63946',
+    name: 'Mark', title: 'Mark the Reindeer', head: '/img/cast/rudolph-head.jpg', photo: '/img/cast/rudolph.jpg',
+    hype: '🦌 MARK APPROVES', color: '#e63946',
   },
   security: {
-    name: '', title: 'Head of Security', head: '/img/cast/security-head.jpg', photo: '/img/cast/security.jpg',
-    hype: '🕶️ SECURITY IS WATCHING', color: '#16213e',
+    name: 'Thomas', title: 'Thomas · Head of Security', head: '/img/cast/security-head.jpg', photo: '/img/cast/security.jpg',
+    hype: '🕶️ THOMAS IS WATCHING', color: '#16213e',
   },
 };
 

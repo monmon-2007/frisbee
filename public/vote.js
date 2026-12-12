@@ -83,8 +83,8 @@ async function loadLive() {
 }
 
 // ---------- Login ----------
-// The Check-in Queen runs the login desk.
-const GREETINGS = ["Welcome to the party! 🎄 Name, please. I've got the list. 📋", "Next! 📋 Full name, please. Yes, the real one.", 'Checking everyone in! 📋 No name, no baklava.'];
+// Marina, the Check-in Queen, runs the login desk.
+const GREETINGS = ["Hi, I'm Marina! 🎄 Welcome to the party. Name, please. I've got the list. 📋", "Next! 📋 Full name, please. Yes, the real one.", 'Checking everyone in! 📋 No name, no baklava.'];
 function greet(html, mood = 'talk') {
   $('#greeter').innerHTML = `${head('checkin', mood)}<div class="say">${html}</div>`;
 }
@@ -414,7 +414,7 @@ function openSure(max) {
   const no = $('#sureNo');
   no.textContent = 'No'; no.classList.remove('tired'); no.style.transform = '';
   $('#sureWho').innerHTML = head('rudolph', 'boing');
-  $('#sureText').textContent = `🦌 Rudolph here. Just ONE pick? You get ${max} throws in this category. Even I pull a whole sleigh.`;
+  $('#sureText').textContent = `🦌 Mark here (yes, the antlers are real). Just ONE pick? You get ${max} throws in this category. Even I pull a whole sleigh.`;
   $('#sure').classList.add('show');
 }
 function dodge() {
@@ -430,7 +430,7 @@ function dodge() {
   navigator.vibrate?.(20);
   if (dodges === DODGE_LINES.length) setTimeout(() => {
     no.classList.add('tired'); no.style.transform = ''; no.textContent = 'ugh, fine 😮‍💨';
-    $('#sureText').textContent = "🦌 Rudolph is tired of chasing that button. Fine, go pick some more.";
+    $('#sureText').textContent = "🦌 Mark is tired of chasing that button. Fine, go pick some more.";
     $('#sureWho .chead').className = 'chead nod';
   }, 700);
   return true;

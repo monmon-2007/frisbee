@@ -193,12 +193,12 @@ const CAST_LINES = [
   ['pres', '📜 EXECUTIVE ORDER #12: The last slice of baklava belongs to the people. — President Kero'],
   ['pres', "📜 EXECUTIVE ORDER #23: If someone's standing alone, go say hi. That's an order. — President Kero"],
   ['pres', '📜 EXECUTIVE ORDER #40: Bribes go through the Commissioner. Vetoes go through me. — President Kero'],
-  ['checkin', '📋 CHECK-IN DESK UPDATE: {n} players have voted so far. If you snuck past me, I know who you are.'],
-  ['checkin', "📋 Reminder from the check-in desk: one phone, one player. I've got the list. I've got the memory."],
-  ['rudolph', '🦌 Rudolph has inspected every sweater in the room. Several are under investigation.'],
-  ['rudolph', "🦌 Rudolph's antlers are picking up a strong signal: someone hasn't voted for dessert yet."],
-  ['security', '🕶️ SECURITY BRIEFING: All exits are watched. All phones are watched. The baklava is especially watched.'],
-  ['security', "🕶️ Head of Security reports: zero successful ballot-stuffers tonight. Several unsuccessful ones. We have names."],
+  ['checkin', '📋 MARINA AT THE CHECK-IN DESK: {n} players have voted so far. If you snuck past me, I know who you are.'],
+  ['checkin', "📋 Reminder from Marina: one phone, one player. She's got the list. She's got the memory."],
+  ['rudolph', '🦌 Mark has inspected every sweater in the room. Several are under investigation. His own is the standard.'],
+  ['rudolph', "🦌 Mark's antlers are picking up a strong signal: someone hasn't voted for dessert yet."],
+  ['security', '🕶️ THOMAS, HEAD OF SECURITY: All exits are watched. All phones are watched. The baklava is especially watched.'],
+  ['security', "🕶️ Thomas reports: zero successful ballot-stuffers tonight. Several unsuccessful ones. He has names."],
 ];
 let castIdx = Math.floor(Math.random() * CAST_LINES.length);
 function castDrop() {
