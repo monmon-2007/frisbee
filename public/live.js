@@ -180,13 +180,28 @@ function nextBanner() {
 }
 
 // ---------- Referee calls ----------
+// Full names, on purpose. {real} owns the phone, {fake} is who they tried to be.
+const TV_FOULS = [
+  '{real} just tried to vote as {fake}. The Commissioner has drawn his sword. ⚔️',
+  'BREAKING: {real} attempts jersey swap with {fake}. Refs deeply unimpressed.',
+  'Caught on camera: {real}, cosplaying as {fake}. Bold. Wrong, but bold.',
+  '{real} tried to sneak a ballot in as {fake}. Spirit of the Game is filing a complaint.',
+  'Et tu, {real}? Pretending to be {fake} at a Christmas party?! 🗡️',
+  '{real} → {fake}? Nice fake, but the Centurion saw the whole thing.',
+];
+const TV_INCOG = [
+  '{fake} went undercover in a private tab… on a phone that looks a LOT like {real}\'s. 🕶️',
+  'Sunglasses at night? {fake} went incognito on what looks like {real}\'s phone.',
+];
+const fillCall = (t, c) => t.replaceAll('{real}', c.real).replaceAll('{fake}', c.fake);
+
 function flashFoul(c) {
   whistle();
   const incog = c?.kind === 'incognito';
   $('#flashCall').textContent = `${incog ? '🕶️' : '🚩'} ${c?.call || 'FOUL!'}`;
   $('#flashText').textContent = c?.real
-    ? (incog ? `${c.fake} went undercover… on a phone that looks a lot like ${c.real}'s.` : `${c.real} tried to vote as ${c.fake}! Spirit of the Game is disappointed.`)
-    : (incog ? 'Someone went incognito. The refs are reviewing the tape.' : 'Someone tried to vote as somebody else.');
+    ? fillCall((incog ? TV_INCOG : TV_FOULS)[(c.t || 0) % (incog ? TV_INCOG : TV_FOULS).length], c)
+    : (incog ? 'Someone went incognito. The refs are reviewing the tape.' : 'Someone tried to vote as somebody else. The Commissioner is sharpening his sword.');
   const f = $('#flash');
   f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
   clearTimeout(f._h);

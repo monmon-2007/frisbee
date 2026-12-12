@@ -11,7 +11,7 @@
 import crypto from 'node:crypto';
 import { store } from '../lib/store.js';
 import { FOUL_CALLS, INCOGNITO_CALLS } from '../lib/config.js';
-import { normName, userIdOf, cleanDeviceId, voterMap, signToken, getSettings, getCategories, firstName, send, method } from '../lib/util.js';
+import { normName, userIdOf, cleanDeviceId, voterMap, signToken, getSettings, getCategories, send, method } from '../lib/util.js';
 
 const YEAR = 60 * 60 * 24 * 365;
 const LOOKALIKE_WINDOW = 30 * 60 * 1000;
@@ -56,6 +56,7 @@ export default async function handler(req, res) {
       call: foul.call,
       text: fill(foul.text, real, name),
       real,
+      fake: name,
       code: primary.slice(0, 6).toUpperCase(),
     });
   }
@@ -120,7 +121,8 @@ export default async function handler(req, res) {
   });
 }
 
-const fill = (text, real, fake) => text.replaceAll('{real}', firstName(real)).replaceAll('{fake}', firstName(fake));
+// Full names on purpose: the whole point is to get called out properly.
+const fill = (text, real, fake) => text.replaceAll('{real}', real).replaceAll('{fake}', fake);
 
 async function logFoul(f) {
   await store.lpush('fouls', JSON.stringify({ t: Date.now(), ...f }));

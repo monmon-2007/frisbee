@@ -105,6 +105,7 @@ async function login(first, last, extra = {}) {
 
 $('#loginForm').addEventListener('submit', (e) => {
   e.preventDefault();
+  unlockAudio();
   login($('#first').value, $('#last').value);
 });
 
@@ -129,18 +130,87 @@ function showFoul(d) {
   $('#foulText').textContent = d.text;
   $('#foulReal').textContent = d.real;
   $('#foulCode').textContent = d.code;
-  $('#foulBack').textContent = `My bad, I'm ${d.real.split(' ')[0]} 🙈`;
+  $('#foulBack').textContent = `My bad, I'm ${d.real} 🙈`;
   $('#foulBack').onclick = () => { $('#foul').classList.remove('show'); loginAs(d.real); };
   $('#foulShareMsg').hidden = true;
-  $('#foul').classList.add('show');
-  navigator.vibrate?.([120, 60, 120, 60, 300]);
+  playCaught(d);
 }
+
+// ---------- "You've been caught" cutscene ----------
+// Points are in the cropped photo: x/1024 and (y-282)/993 of the guard GIF.
+const SHOTS = {
+  wide:  { x: '50%',   y: '50%',   s: 1 },
+  torso: { x: '48.8%', y: '62%',   s: 1.9 },
+  face:  { x: '47%',   y: '38%',   s: 2.8 },
+  eyes:  { x: '47.4%', y: '34.5%', s: 5.2 },
+  sword: { x: '50.5%', y: '80.5%', s: 2.6 }, // y + 50/s must stay <= 100 or the baked-in text shows
+};
+let caughtTimers = [];
+function playCaught(d) {
+  const foul = $('#foul'), stage = $('#caught'), frame = $('#caughtFrame'), cam = $('#cam'), cap = $('#caughtCap');
+  caughtTimers.forEach(clearTimeout); caughtTimers = [];
+  const shot = (k) => { const s = SHOTS[k]; cam.style.setProperty('--x', s.x); cam.style.setProperty('--y', s.y); cam.style.setProperty('--s', s.s); };
+  const say = (html) => { cap.innerHTML = html; cap.classList.remove('pop'); void cap.offsetWidth; cap.classList.add('pop'); };
+  const finish = () => {
+    caughtTimers.forEach(clearTimeout); caughtTimers = [];
+    foul.classList.remove('playing');
+    stage.className = 'caught'; frame.className = 'caught-frame'; cam.classList.remove('tremble');
+  };
+  shot('wide'); cap.textContent = ''; stage.className = 'caught'; frame.className = 'caught-frame';
+  foul.classList.add('show', 'playing');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); navigator.vibrate?.([120, 60, 300]); return; }
+  stage.onclick = finish;
+  const real = `<span class="who">${esc(d.real)}</span>`, fake = `<span class="who">${esc(d.fake || 'someone else')}</span>`;
+  const at = (ms, fn) => caughtTimers.push(setTimeout(fn, ms));
+  at(0,    () => { stage.classList.add('siren-on'); say('🚨 HOLD UP 🚨'); sfx.siren(); navigator.vibrate?.([80, 60, 80]); });
+  at(800,  () => { frame.classList.add('in'); sfx.thud(); say('The Commissioner<br>saw that.'); navigator.vibrate?.(200); });
+  at(2000, () => { stage.classList.remove('siren-on'); shot('torso'); sfx.dun(220, .28); say(`${real}…`); });
+  at(2600, () => { shot('face'); sfx.dun(207.7, .28); say(`…voting as<br>${fake}?!`); });
+  at(3200, () => { shot('eyes'); cam.classList.add('tremble'); sfx.dun(174.6, 1.1, true); navigator.vibrate?.([300]); });
+  at(4500, () => { cam.classList.remove('tremble'); shot('sword'); stage.classList.add('shing'); sfx.shing(); say('⚔️ SHIIING ⚔️'); navigator.vibrate?.([40, 30, 40]); });
+  at(5700, () => { shot('wide'); say('You have been<br>CAUGHT.'); });
+  at(6900, finish);
+}
+
+// Tiny synth for the cutscene. Phones only allow audio after a tap, so unlockAudio()
+// runs on the login button and the cutscene reuses that context.
+let ac = null;
+function unlockAudio() {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { ac = null; }
+}
+const tone = (type, f0, f1, dur, vol, delay = 0) => {
+  if (!ac) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+  return o;
+};
+const noise = (dur, vol, hp, delay = 0) => {
+  if (!ac) return;
+  const t = ac.currentTime + delay, b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), ch = b.getChannelData(0);
+  for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = b; f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol;
+  s.connect(f).connect(g).connect(ac.destination); s.start(t);
+};
+const sfx = {
+  siren() { for (let i = 0; i < 4; i++) tone('square', i % 2 ? 960 : 720, i % 2 ? 960 : 720, 0.19, 0.05, i * 0.2); },
+  thud() { tone('sine', 140, 38, 0.35, 0.6); noise(0.12, 0.25, 200); },
+  dun(f, dur, vib) {
+    [1, 1.5, 2].forEach((m, i) => {
+      const o = tone('sawtooth', f * m, f * m * (vib ? 0.97 : 1), dur, [0.12, 0.05, 0.04][i]);
+      if (vib && o && ac) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 6; lg.gain.value = 4; l.connect(lg).connect(o.frequency); l.start(); l.stop(ac.currentTime + dur); }
+    });
+  },
+  shing() { noise(0.18, 0.35, 3000); tone('sine', 2200, 6200, 0.25, 0.08); [3150, 4720, 6930].forEach((f, i) => tone('sine', f, f, 1.2 - i * 0.2, 0.05, 0.05)); },
+};
 $('#foulShare').addEventListener('click', () => { $('#foulShareMsg').hidden = false; });
 
 function showSneaky(d, first, last) {
   $('#sneakyCall').textContent = d.call;
   $('#sneakyText').textContent = d.text;
-  $('#sneakyBack').textContent = `Fine, I'm ${d.real.split(' ')[0]} 😅`;
+  $('#sneakyBack').textContent = `Fine, I'm ${d.real} 😅`;
   $('#sneakyBack').onclick = () => { $('#sneaky').classList.remove('show'); loginAs(d.real); };
   $('#sneakyPlead').textContent = `I'm really ${first.trim()}! Review the tape 🎥`;
   $('#sneakyPlead').onclick = () => { $('#sneaky').classList.remove('show'); login(first, last, { plead: true, silent: true }); };

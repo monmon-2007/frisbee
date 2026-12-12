@@ -100,8 +100,22 @@
 
 <!-- Same phone, different name -->
 <div class="overlay foul" id="foul" role="alertdialog" aria-labelledby="foulCall" aria-describedby="foulText">
+  <!-- "You've been caught" cutscene: plays first, tap to skip -->
+  <div class="caught" id="caught" aria-hidden="true">
+    <div class="siren"></div>
+    <div class="caught-frame" id="caughtFrame">
+      <div class="cam" id="cam">
+        <img src="/img/christmas_thanks_animation.gif" alt="">
+        <div class="glint"></div>
+        <div class="sparkle">✦</div>
+      </div>
+    </div>
+    <div class="caught-cap" id="caughtCap"></div>
+    <div class="flashbang"></div>
+    <div class="caught-skip">tap to skip</div>
+  </div>
   <div class="foul-card">
-    <div class="foul-flag">🚩</div>
+    <div class="guard" aria-hidden="true"><div class="guard-tag">🚩 THE COMMISSIONER SAW THAT</div></div>
     <div class="foul-call" id="foulCall">FOUL!</div>
     <p class="foul-text" id="foulText"></p>
     <p class="foul-ref">This phone is registered to <b id="foulReal"></b>. One phone, one ballot. 🎅</p>

@@ -266,3 +266,54 @@ h2 { font-family: var(--display); font-weight: 400; font-size: clamp(22px, 5.5vw
 .sneaky { background: repeating-linear-gradient(135deg, rgba(16, 23, 46, .95) 0 26px, rgba(30, 40, 72, .95) 26px 52px); }
 .sneaky .foul-call { color: #10172e; }
 .sneaky .foul-flag { animation: none; }
+
+/* ---------- "You've been caught" foul cutscene ---------- */
+/* Crop maths: the GIF is 1024x1536 with text baked in at the top and bottom.
+   .cam shows only y 282..1275 (the guard, helmet to sword), so a point (x, y)
+   in the photo sits at (x/1024, (y-282)/993) inside .cam. */
+.foul { overflow-y: auto; }
+.foul.playing { background: #04060d; }
+.foul.playing .foul-card { display: none; }
+.foul:not(.playing) .caught { display: none; }
+.caught { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 18px; padding: 20px; cursor: pointer; overflow: hidden; }
+.siren { position: absolute; inset: -20%; opacity: 0; pointer-events: none;
+  background: radial-gradient(circle at 15% 20%, rgba(255, 30, 50, .55), transparent 40%), radial-gradient(circle at 85% 20%, rgba(40, 90, 255, .55), transparent 40%); }
+.caught.siren-on .siren { opacity: 1; animation: siren .45s steps(2) infinite; }
+@keyframes siren { 50% { transform: scaleX(-1); } }
+.caught-frame { position: relative; width: min(92vw, 420px, 50vh); aspect-ratio: 1024 / 993; border-radius: 22px; overflow: hidden;
+  border: 4px solid var(--gold); box-shadow: 0 0 0 6px rgba(0,0,0,.6), 0 30px 80px rgba(0,0,0,.8);
+  transform: translateY(130vh) rotate(-8deg); }
+.caught-frame.in { animation: slamIn .5s cubic-bezier(.2, 1.5, .4, 1) forwards, shake .4s .45s; }
+@keyframes slamIn { to { transform: none; } }
+@keyframes shake { 0%,100% { transform: none; } 20% { transform: translate(-10px, 6px) rotate(-2deg); } 40% { transform: translate(9px, -6px) rotate(2deg); } 60% { transform: translate(-7px, 3px); } 80% { transform: translate(5px, -2px); } }
+.cam { --x: 50%; --y: 50%; --s: 1; position: absolute; inset: 0; transform-origin: var(--x) var(--y);
+  transform: translate(calc(50% - var(--x)), calc(50% - var(--y))) scale(var(--s)); transition: transform .16s cubic-bezier(.2, 1.7, .45, 1); }
+.cam img { position: absolute; left: 0; width: 100%; top: -28.4%; max-width: none; }
+.cam.tremble { animation: tremble .07s linear infinite; }
+@keyframes tremble { 50% { translate: 2px -1px; } }
+.glint { position: absolute; left: 49.8%; top: 85.4%; width: 20%; height: 4%; translate: -50% -50%; rotate: 30deg; overflow: hidden; border-radius: 99px; pointer-events: none; }
+.glint::after { content: ''; position: absolute; inset: 0; translate: -120% 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.95) 45%, #fff 50%, rgba(255,255,255,.95) 55%, transparent); }
+.caught.shing .glint::after { animation: glint .5s ease-in forwards; }
+@keyframes glint { to { translate: 120% 0; } }
+.sparkle { position: absolute; left: 56%; top: 88.5%; translate: -50% -50%; font-size: 9px; color: #fff; opacity: 0; text-shadow: 0 0 6px #fff, 0 0 14px #bde0ff; pointer-events: none; }
+.caught.shing .sparkle { animation: sparkle .7s .35s ease-out both; }
+@keyframes sparkle { 0% { opacity: 0; scale: .2; rotate: 0deg; } 40% { opacity: 1; scale: 2.2; } 100% { opacity: 0; scale: .6; rotate: 180deg; } }
+.caught-cap { position: relative; min-height: 2.4em; max-width: 92vw; text-align: center; font-family: var(--display); font-size: clamp(22px, 7vw, 34px); line-height: 1.15;
+  color: #fff; text-shadow: 0 3px 0 var(--red), 0 0 24px rgba(0,0,0,.8); }
+.caught-cap.pop { animation: capPop .3s cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes capPop { from { scale: .4; opacity: 0; } }
+.caught-cap .who { color: var(--gold); }
+.flashbang { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.caught.shing .flashbang { animation: flashbang .45s ease-out; }
+@keyframes flashbang { 0% { opacity: .9; } 100% { opacity: 0; } }
+.caught-skip { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; color: rgba(255,255,255,.45); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+
+/* The guard at the top of the foul card: helmet to sword, slowly leaning in. */
+.foul-card .guard { position: relative; height: min(300px, 36vh); margin: -30px -24px 16px; border-radius: 24px 24px 0 0; overflow: hidden;
+  background: #0d2a1c url('/img/christmas_thanks_animation.gif') 50% 55.7% / 100% auto no-repeat; animation: leanIn 6s ease-in-out infinite alternate; }
+@keyframes leanIn { to { background-size: 108% auto; background-position: 49% 52%; } }
+.guard-tag { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; white-space: nowrap; font-family: var(--display); font-size: 13px; letter-spacing: .06em;
+  color: #fff; background: var(--red); padding: 6px 12px; border-radius: 99px; box-shadow: 0 6px 18px rgba(0,0,0,.4); rotate: -3deg; }
+.foul-card .foul-text b { color: var(--red); }
+@media (prefers-reduced-motion: reduce) { .foul-card .guard { animation: none; } }

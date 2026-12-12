@@ -4,7 +4,7 @@
 import { store } from '../lib/store.js';
 import { MAX_PICKS, REACTIONS } from '../lib/config.js';
 import { ceremonyView, talliesFor } from '../lib/awards.js';
-import { getItems, getCategories, getSettings, voterMap, isAdmin, firstName, send, method } from '../lib/util.js';
+import { getItems, getCategories, getSettings, voterMap, isAdmin, send, method } from '../lib/util.js';
 
 export default async function handler(req, res) {
   if (!method(req, res, 'GET')) return;
@@ -24,8 +24,8 @@ export default async function handler(req, res) {
 
   // Latest referee call, for the TV. Names are only included if the Commissioner allows it.
   const calls = [
-    ...lastFoul.map((f) => JSON.parse(f)).map((f) => ({ t: f.t, call: f.call, real: firstName(f.real), fake: firstName(f.fake), kind: 'device' })),
-    ...lastSneak.map((s) => JSON.parse(s)).filter((s) => s.kind === 'challenged').map((s) => ({ t: s.t, call: 'INCOGNITO!', real: firstName(s.lookalike), fake: firstName(s.name), kind: 'incognito' })),
+    ...lastFoul.map((f) => JSON.parse(f)).map((f) => ({ t: f.t, call: f.call, real: f.real, fake: f.fake, kind: 'device' })),
+    ...lastSneak.map((s) => JSON.parse(s)).filter((s) => s.kind === 'challenged').map((s) => ({ t: s.t, call: 'INCOGNITO!', real: s.lookalike, fake: s.name, kind: 'incognito' })),
   ].sort((a, b) => b.t - a.t);
   let call = calls[0] || null;
   if (call && !settings.nameFouls) call = { t: call.t, call: call.call, kind: call.kind };
