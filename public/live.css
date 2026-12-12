@@ -49,13 +49,26 @@
 .ticker b { color: var(--snow); }
 .ticker .lab { font-family: var(--display); color: var(--gold); letter-spacing: .1em; font-size: 12px; }
 .foulflash { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; pointer-events: none; }
-.foulflash.show { display: grid; }
-.foulflash div { font-family: var(--display); font-size: clamp(40px, 8vw, 120px); color: #fff; background: var(--red); padding: 20px 40px; border-radius: 24px; box-shadow: 0 30px 100px rgba(230, 57, 70, .6); animation: slam .5s cubic-bezier(.2, 1.8, .4, 1) both; text-align: center; line-height: 1; }
-.foulflash small { display: block; font-family: var(--body); font-size: clamp(16px, 2vw, 26px); margin-top: 12px; font-weight: 600; }
+.foulflash.show { display: grid; animation: tvDim .3s ease both; }
+.foulflash.leaving { animation: tvOut .5s ease forwards; }
+@keyframes tvDim { from { background: rgba(4, 6, 13, 0); } to { background: rgba(4, 6, 13, .93); } }
+@keyframes tvOut { from { background: rgba(4, 6, 13, .93); } to { background: rgba(4, 6, 13, 0); opacity: 0; } }
+/* Guard on the left, the call on the right. Shares .cam/.glint/.siren with the phone cutscene. */
+.tv-caught { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4vw; width: min(94vw, 1700px); }
+.foulflash .caught-frame { width: min(44vw, 72vh); border-width: 6px; }
+.tv-side { min-width: 0; }
+.tv-call { font-family: var(--display); font-size: clamp(44px, 7vw, 130px); line-height: .95; color: var(--red); text-shadow: 0 6px 0 #5a0a12, 0 0 60px rgba(230, 57, 70, .6);
+  transform: scale(0); }
+.foulflash.called .tv-call { animation: callIn .45s cubic-bezier(.2, 1.9, .4, 1) forwards, shake .45s .45s ease 2; }
+@keyframes callIn { to { transform: none; } }
+.tv-cap { min-height: 2.3em; margin-top: 2vh; font-family: var(--display); font-size: clamp(26px, 3.4vw, 60px); line-height: 1.1; color: #fff; text-shadow: 0 4px 0 var(--red); }
+.tv-cap .who { color: var(--gold); }
+.tv-cap.pop { animation: capPop .3s cubic-bezier(.2, 1.8, .4, 1); }
+.tv-line { margin: 2vh 0 0; max-width: 900px; font-size: clamp(22px, 2.7vw, 48px); font-weight: 700; line-height: 1.3; color: #fff; opacity: 0; transform: translateY(20px); transition: .4s; }
+.foulflash.told .tv-line { opacity: 1; transform: none; }
+@media (max-aspect-ratio: 1/1) { .tv-caught { grid-template-columns: 1fr; justify-items: center; text-align: center; } .foulflash .caught-frame { width: min(80vw, 46vh); } }
   
 .thumb.noimg { display: grid; place-items: center; font-size: 26px; background: radial-gradient(circle, color-mix(in srgb, var(--c) 45%, transparent), #1a2546 75%); }
-.foulflash small { max-width: 900px; }
-.foulflash.show div { animation: slam .5s cubic-bezier(.2, 1.8, .4, 1) both, shake .5s .5s ease 2; }
 @keyframes shake { 25% { transform: translateX(-10px) rotate(-1deg); } 75% { transform: translateX(10px) rotate(1deg); } }
 
 /* Lead-change banner */
@@ -121,3 +134,5 @@
 .aw-w { font-size: clamp(20px, 1.8vw, 28px); font-weight: 700; margin-top: 10px; }
 .aw-b { color: var(--muted); margin-top: 6px; }
 .aw-d { font-size: 14px; margin-top: 8px; color: #cfd6ee; }
+.foulflash .caught-frame.in { animation: slamIn .5s cubic-bezier(.2, 1.5, .4, 1) forwards, tvShake .45s .45s; }
+@keyframes tvShake { 0%,100% { transform: none; } 20% { transform: translate(-16px, 8px) rotate(-2deg); } 40% { transform: translate(14px, -8px) rotate(2deg); } 60% { transform: translate(-10px, 4px); } 80% { transform: translate(6px, -3px); } }

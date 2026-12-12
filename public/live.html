@@ -30,7 +30,25 @@
 
 <div class="ticker" id="ticker"><span class="lab">PLAY-BY-PLAY</span><span>Waiting for the pull…</span></div>
 <div class="banner" id="banner" role="status"></div>
-<div class="foulflash" id="flash"><div><span id="flashCall">🚩 FOUL!</span><small id="flashText"></small></div></div>
+<!-- Referee call: a room-sized version of the phone's "caught" cutscene -->
+<div class="foulflash caught" id="flash" aria-live="assertive">
+  <div class="siren"></div>
+  <div class="tv-caught">
+    <div class="caught-frame" id="tvFrame">
+      <div class="cam" id="tvCam">
+        <img src="/img/christmas_thanks_animation.gif" alt="">
+        <div class="glint"></div>
+        <div class="sparkle">✦</div>
+      </div>
+    </div>
+    <div class="tv-side">
+      <div class="tv-call" id="flashCall">🚩 FOUL!</div>
+      <div class="tv-cap" id="tvCap"></div>
+      <p class="tv-line" id="flashText"></p>
+    </div>
+  </div>
+  <div class="flashbang"></div>
+</div>
 <div class="reactions" id="reactions" aria-hidden="true"></div>
 <button class="sound" id="sound" title="Turn on drumrolls and whistles">🔇 Sound off</button>
 

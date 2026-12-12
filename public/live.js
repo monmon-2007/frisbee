@@ -195,18 +195,72 @@ const TV_INCOG = [
 ];
 const fillCall = (t, c) => t.replaceAll('{real}', c.real).replaceAll('{fake}', c.fake);
 
+// Room-sized "caught" cutscene. Points are in the cropped guard photo (see styles.css).
+const TV_SHOTS = {
+  wide:  ['50%', '50%', 1],
+  torso: ['48.8%', '62%', 1.9],
+  face:  ['47%', '38%', 2.8],
+  eyes:  ['47.4%', '34.5%', 5.2],
+  sword: ['50.5%', '80.5%', 2.6], // y + 50/s must stay <= 100 or the baked-in text shows
+};
+let flashTimers = [];
 function flashFoul(c) {
-  whistle();
+  const f = $('#flash'), frame = $('#tvFrame'), cam = $('#tvCam'), cap = $('#tvCap');
+  flashTimers.forEach(clearTimeout); flashTimers = [];
   const incog = c?.kind === 'incognito';
+  const shot = (k) => { const [x, y, s] = TV_SHOTS[k]; cam.style.setProperty('--x', x); cam.style.setProperty('--y', y); cam.style.setProperty('--s', s); };
+  const say = (html) => { cap.innerHTML = html; cap.classList.remove('pop'); void cap.offsetWidth; cap.classList.add('pop'); };
+  const real = c?.real ? `<span class="who">${esc(c.real)}</span>` : 'Someone';
+  const fake = c?.fake ? `<span class="who">${esc(c.fake)}</span>` : 'somebody else';
+
   $('#flashCall').textContent = `${incog ? '🕶️' : '🚩'} ${c?.call || 'FOUL!'}`;
   $('#flashText').textContent = c?.real
     ? fillCall((incog ? TV_INCOG : TV_FOULS)[(c.t || 0) % (incog ? TV_INCOG : TV_FOULS).length], c)
     : (incog ? 'Someone went incognito. The refs are reviewing the tape.' : 'Someone tried to vote as somebody else. The Commissioner is sharpening his sword.');
-  const f = $('#flash');
-  f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
-  clearTimeout(f._h);
-  f._h = setTimeout(() => f.classList.remove('show'), 4200);
+  cap.textContent = '';
+  shot('wide'); cam.classList.remove('tremble');
+  f.className = 'foulflash caught'; frame.className = 'caught-frame'; void f.offsetWidth;
+  f.classList.add('show', 'siren-on');
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const at = (ms, fn) => flashTimers.push(setTimeout(fn, reduced ? 0 : ms));
+  at(0,    () => { whistle(); frame.classList.add('in'); });
+  at(450,  () => { f.classList.add('called'); tvSfx.thud(); });
+  at(1500, () => { f.classList.remove('siren-on'); shot('torso'); tvSfx.dun(220, .3); say(`${real}…`); });
+  at(2150, () => { shot('face'); tvSfx.dun(207.7, .3); say(incog ? `…went undercover<br>as ${fake}?` : `…tried to vote as<br>${fake}?!`); });
+  at(2800, () => { shot('eyes'); cam.classList.add('tremble'); tvSfx.dun(174.6, 1.2, true); });
+  at(4100, () => { cam.classList.remove('tremble'); shot('sword'); f.classList.add('shing'); tvSfx.shing(); say('⚔️ SHIIING ⚔️'); });
+  at(5200, () => { shot('wide'); f.classList.add('told'); say(''); });
+  at(reduced ? 6000 : 10500, () => f.classList.add('leaving'));
+  at(reduced ? 6500 : 11000, () => { f.className = 'foulflash caught'; frame.className = 'caught-frame'; });
 }
+
+// Cutscene sounds, only when the TV's sound is switched on.
+function tvTone(type, f0, f1, dur, vol, delay = 0) {
+  const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + 0.05);
+  return o;
+}
+const tvSfx = {
+  thud() { if (!audio) return; tvTone('sine', 140, 38, 0.4, 0.7); hit(audio.currentTime, 0.5, 0.15, 200); },
+  dun(f, dur, vib) {
+    if (!audio) return;
+    [1, 1.5, 2].forEach((m, i) => {
+      const o = tvTone('sawtooth', f * m, f * m * (vib ? 0.97 : 1), dur, [0.14, 0.06, 0.05][i]);
+      if (vib) { const l = audio.createOscillator(), lg = audio.createGain(); l.frequency.value = 6; lg.gain.value = 4; l.connect(lg).connect(o.frequency); l.start(); l.stop(audio.currentTime + dur); }
+    });
+  },
+  shing() {
+    if (!audio) return;
+    const t = audio.currentTime, s = noise(0.2), hp = audio.createBiquadFilter(), g = audio.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 3000; g.gain.setValueAtTime(0.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    s.connect(hp).connect(g).connect(audio.destination); s.start(t);
+    tvTone('sine', 2200, 6200, 0.25, 0.09);
+    [3150, 4720, 6930].forEach((fq, i) => tvTone('sine', fq, fq, 1.3 - i * 0.2, 0.06, 0.05));
+  },
+};
 
 // ---------- Hype reactions ----------
 function floatReactions(list) {
