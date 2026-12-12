@@ -3,7 +3,7 @@
 // so any number of people can vote at the same moment without overwriting each other.
 import { store } from '../lib/store.js';
 import { MAX_PICKS } from '../lib/config.js';
-import { session, getItems, getCategories, getSettings, send, method } from '../lib/util.js';
+import { session, getItems, getCategories, getSettings, isOwnEntry, send, method } from '../lib/util.js';
 
 export default async function handler(req, res) {
   if (!method(req, res, 'POST')) return;
@@ -16,7 +16,8 @@ export default async function handler(req, res) {
     return send(res, 423, { error: 'Voting for this category is closed. Final whistle! 🥏' });
   }
 
-  const valid = new Set((await getItems()).filter((i) => i.category === category).map((i) => i.id));
+  const entries = (await getItems()).filter((i) => i.category === category);
+  const valid = new Set(entries.map((i) => i.id));
   const list = Array.isArray(picks) ? [...new Set(picks.map(String))] : [];
   if (!list.length || list.length > MAX_PICKS || !list.every((id) => valid.has(id))) {
     return send(res, 400, { error: `Pick between 1 and ${MAX_PICKS} entries.` });
@@ -32,5 +33,14 @@ export default async function handler(req, res) {
   await store.lpush('activity', JSON.stringify({ t: Date.now(), c: category }));
   await store.ltrim('activity', 0, 19);
 
-  send(res, 200, { ok: true, picks: list });
+  // Self-pass: voting for your own dish or sweater. Allowed, but the TV will know.
+  const name = await store.hget('names', s.u);
+  const own = entries.filter((i) => list.includes(i.id) && i.by && isOwnEntry(i.by, name));
+  if (own.length) {
+    await store.hincrby('selfPassBy', s.u, own.length);
+    await store.lpush('gags', JSON.stringify({ t: Date.now(), k: 'selfpass', n: name, x: own[0].name, c: category }));
+    await store.ltrim('gags', 0, 39);
+  }
+
+  send(res, 200, { ok: true, picks: list, selfPass: own.map((i) => i.name) });
 }

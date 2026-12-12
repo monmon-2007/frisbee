@@ -317,3 +317,22 @@ h2 { font-family: var(--display); font-weight: 400; font-size: clamp(22px, 5.5vw
   color: #fff; background: var(--red); padding: 6px 12px; border-radius: 99px; box-shadow: 0 6px 18px rgba(0,0,0,.4); rotate: -3deg; }
 .foul-card .foul-text b { color: var(--red); }
 @media (prefers-reduced-motion: reduce) { .foul-card .guard { animation: none; } }
+
+/* ---------- Gags: bribes, self-passes, "are you SURE?" ---------- */
+.extra.wide { grid-column: 1 / -1; border-color: rgba(244, 162, 97, .6); background: rgba(244, 162, 97, .08); }
+.gag { background: rgba(5, 10, 25, .82); }
+.gag-card { position: relative; width: min(100%, 420px); text-align: center; background: #fff; color: #1b1b2a; border-radius: 24px; padding: 26px 22px 20px;
+  box-shadow: 0 40px 100px rgba(0,0,0,.5); animation: slam .5s cubic-bezier(.2, 1.8, .4, 1) both; }
+.gag-emoji { font-size: 60px; line-height: 1; animation: wave .6s ease-in-out infinite alternate; display: inline-block; }
+.gag-card h3 { margin: 10px 0 6px; font-size: 18px; color: #6b6f85; font-weight: 600; }
+.gag-card .gag-call { font-family: var(--display); font-weight: 400; font-size: clamp(30px, 9vw, 42px); color: var(--red); }
+.gag-gift { font-family: var(--display); font-size: clamp(20px, 6vw, 26px); line-height: 1.15; margin: 0 0 6px; }
+.gag-why { font-size: 17px; line-height: 1.45; margin: 8px 0 6px; }
+.gag-small { color: #6b6f85; font-size: 14px; margin: 0 0 16px; }
+.gag-card .btn.ghost { color: #1b1b2a; border-color: #d8dbe6; }
+.stamp { display: inline-block; margin: 6px 0 4px; padding: 4px 18px; border: 5px solid var(--red); border-radius: 10px; color: var(--red);
+  font-family: var(--display); font-size: 40px; letter-spacing: .08em; rotate: -9deg; opacity: .9; animation: stamp .35s .35s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes stamp { from { scale: 3.2; opacity: 0; } }
+.sure-btns { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; min-height: 52px; }
+#sureNo { transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); touch-action: none; background: #fff; position: relative; z-index: 2; }
+#sureNo.tired { transition: none; }

@@ -43,6 +43,7 @@
     <div class="extras">
       <button class="extra" id="goPredict"><span>🔮</span><b>Predict the winners</b><small>Guess right, win The Oracle</small></button>
       <button class="extra" id="goJersey"><span>🎽</span><b>My jersey</b><small>Your official player card</small></button>
+      <button class="extra wide" id="goBribe"><span>🍪</span><b>Bribe the Commissioner</b><small>Totally legal. Probably. Results not guaranteed.</small></button>
     </div>
     <p class="foot"><a href="/live">📺 Watch the live scoreboard</a></p>
   </section>
@@ -97,6 +98,43 @@
 </div>
 
 <div class="overlay lightbox" id="lightbox"><img alt=""></div>
+
+<!-- Bribe refused (it is always refused) -->
+<div class="overlay gag" id="bribe" role="alertdialog" aria-labelledby="bribeTitle">
+  <div class="gag-card">
+    <div class="gag-emoji">🍪</div>
+    <h3 id="bribeTitle">You slid the Commissioner…</h3>
+    <p class="gag-gift" id="bribeGift"></p>
+    <div class="stamp">DENIED</div>
+    <p class="gag-why" id="bribeWhy"></p>
+    <p class="gag-small">📺 The whole room has been informed.</p>
+    <button class="btn block" id="bribeOk">Fair enough 😔</button>
+  </div>
+</div>
+
+<!-- Voted for your own entry -->
+<div class="overlay gag" id="selfpass" role="alertdialog" aria-labelledby="selfTitle">
+  <div class="gag-card">
+    <div class="gag-emoji">🪞</div>
+    <h3 class="gag-call" id="selfTitle">SELF-PASS!</h3>
+    <p class="gag-why" id="selfText"></p>
+    <p class="gag-small">Your vote still counts. 📺 But the TV knows.</p>
+    <button class="btn block" id="selfOk">No regrets 😎</button>
+  </div>
+</div>
+
+<!-- Only one pick: are you SURE? (the "No" button has other plans) -->
+<div class="overlay gag" id="sure" role="alertdialog" aria-labelledby="sureTitle">
+  <div class="gag-card sure-card">
+    <div class="gag-emoji">🤨</div>
+    <h3 class="gag-call" id="sureTitle">Are you SURE?</h3>
+    <p class="gag-why" id="sureText"></p>
+    <div class="sure-btns">
+      <button class="btn" id="sureYes">Yes, I'm sure</button>
+      <button class="btn ghost" id="sureNo">No</button>
+    </div>
+  </div>
+</div>
 
 <!-- Same phone, different name -->
 <div class="overlay foul" id="foul" role="alertdialog" aria-labelledby="foulCall" aria-describedby="foulText">

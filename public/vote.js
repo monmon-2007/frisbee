@@ -319,7 +319,14 @@ function expired(r) {
   return true;
 }
 
-$('#submitBtn').addEventListener('click', async () => {
+$('#submitBtn').addEventListener('click', () => {
+  const avail = state.live.items.filter((i) => i.category === state.category).length;
+  const max = Math.min(state.live.maxPicks || 3, avail);
+  if (state.picks.length === 1 && max > 1) return openSure(max);
+  submitVote();
+});
+
+async function submitVote() {
   const btn = $('#submitBtn');
   btn.disabled = true; btn.textContent = 'Throwing…';
   const r = await api('vote', { body: { token: state.session.token, category: state.category, picks: state.picks } });
@@ -338,7 +345,65 @@ $('#submitBtn').addEventListener('click', async () => {
   setTimeout(() => box.remove(), 1200);
   toast(['Caught in the end zone! 🙌', 'Huge throw! 🥏', 'Point scored! 🎄', 'Callahan! 🔥'][Math.floor(Math.random() * 4)]);
   setTimeout(() => goCategories(true), 700);
+  if (r.data.selfPass?.length) setTimeout(() => showSelfPass(r.data.selfPass), 900);
+}
+
+// ---------- Gags ----------
+function showSelfPass(names) {
+  const list = names.map((n) => `<b>${esc(n)}</b>`).join(' and ');
+  $('#selfText').innerHTML = `You just voted for your own ${list}. 🥏 Illegal in ultimate, legal at Christmas… but the TV will know.`;
+  $('#selfpass').classList.add('show');
+  navigator.vibrate?.([60, 40, 60]);
+}
+$('#selfOk').addEventListener('click', () => $('#selfpass').classList.remove('show'));
+
+$('#goBribe').addEventListener('click', async () => {
+  const b = $('#goBribe');
+  if (b.disabled) return;
+  b.disabled = true;
+  try {
+    const r = await api('bribe', { body: { token: state.session.token } });
+    if (expired(r)) return;
+    if (!r.ok) { toast(r.data.error || 'The Commissioner is busy. Try again.'); return; }
+    $('#bribeGift').textContent = r.data.gift + '.';
+    $('#bribeWhy').textContent = r.data.refusal;
+    const stamp = $('#bribe .stamp'); stamp.style.animation = 'none'; void stamp.offsetWidth; stamp.style.animation = '';
+    $('#bribe').classList.add('show');
+    navigator.vibrate?.([30, 40, 200]);
+  } finally { setTimeout(() => { b.disabled = false; }, 1500); }
 });
+$('#bribeOk').addEventListener('click', () => $('#bribe').classList.remove('show'));
+
+// One pick only? "Are you SURE?" The No button runs away a few times, then gives up.
+const DODGE_LINES = ['nope', 'too slow', 'missed 😏', 'almost!', 'not today'];
+let dodges = 0;
+function openSure(max) {
+  dodges = 0;
+  const no = $('#sureNo');
+  no.textContent = 'No'; no.classList.remove('tired'); no.style.transform = '';
+  $('#sureText').textContent = `Just ONE pick? You get ${max} throws in this category. The Commissioner thinks you're leaving points on the field.`;
+  $('#sure').classList.add('show');
+}
+function dodge() {
+  const no = $('#sureNo'), card = $('#sure .gag-card');
+  if (dodges >= DODGE_LINES.length) return false;
+  const cw = card.clientWidth, bw = no.offsetWidth;
+  const x = (Math.random() - 0.5) * Math.max(60, cw - bw - 20) - no.offsetLeft / 2;
+  const y = -(40 + Math.random() * 150);
+  no.style.transform = `translate(${x}px, ${y}px) rotate(${(Math.random() - 0.5) * 30}deg)`;
+  no.textContent = DODGE_LINES[dodges++];
+  navigator.vibrate?.(20);
+  if (dodges === DODGE_LINES.length) setTimeout(() => { no.classList.add('tired'); no.style.transform = ''; no.textContent = 'ugh, fine 😮‍💨'; }, 700);
+  return true;
+}
+$('#sureNo').addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') dodge(); });
+$('#sureNo').addEventListener('pointerdown', (e) => { if (dodges < DODGE_LINES.length) { e.preventDefault(); dodge(); } });
+$('#sureNo').addEventListener('click', (e) => {
+  if (dodges < DODGE_LINES.length) { e.preventDefault(); return; }
+  $('#sure').classList.remove('show');
+  toast('Fine. Pick some more. 🥏');
+});
+$('#sureYes').addEventListener('click', () => { $('#sure').classList.remove('show'); submitVote(); });
 
 // ---------- Predictions ----------
 async function goPredict() {

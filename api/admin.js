@@ -194,7 +194,8 @@ const ACTIONS = {
     for (const c of cats) (await store.smembers(`voted:${c}`)).forEach((u) => uids.add(u));
     for (const u of await store.smembers('predictors')) uids.add(u);
     await store.del(...[...uids].flatMap((u) => [`votes:${u}`, `pred:${u}`]));
-    await store.del(...cats.flatMap((c) => [`tally:${c}`, `voted:${c}`]), 'activity', 'predictors', 'firstVoteAt', 'reactions', 'reactAt', 'ceremony:snap');
+    await store.del(...cats.flatMap((c) => [`tally:${c}`, `voted:${c}`]), 'activity', 'predictors', 'firstVoteAt', 'reactions', 'reactAt', 'ceremony:snap',
+      'selfPassBy', 'bribesBy', 'bribeAt', 'gags');
     await store.hset('settings', { ceremony: '' });
     return { cleared: uids.size };
   },

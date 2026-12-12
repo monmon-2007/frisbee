@@ -68,8 +68,9 @@ async function tick() {
     if (prev.settings.sealed && !d.settings.sealed) { confetti(220); crash(); }
     if (d.fouls > prev.fouls) flashFoul(d.lastCall);
     floatReactions(d.reactions);
+    (d.gags || []).forEach(showGag);
   }
-  since = Math.max(since, d.now - 1, ...d.reactions.map((x) => x.t));
+  since = Math.max(since, d.now - 1, ...d.reactions.map((x) => x.t), ...(d.gags || []).map((x) => x.t));
   renderCeremony(d);
   prev = d;
 }
@@ -162,6 +163,20 @@ function checkLead(key, c, items) {
     banner(`${lines[Math.floor(Math.random() * lines.length)]} <b>${esc(label(lead[0]))}</b> takes the lead in ${esc(c.emoji)} ${esc(c.title)}!`, c.color);
   } else {
     banner(`⚖️ DEAD HEAT in ${esc(c.emoji)} ${esc(c.title)}! ${lead.slice(0, 3).map((i) => `<b>${esc(label(i))}</b>`).join(' · ')}${lead.length > 3 ? ` +${lead.length - 3}` : ''} tied at the top`, c.color);
+  }
+}
+
+// Self-passes and bribe attempts get a banner. Dropped if the queue is already long,
+// so a bribe spree can't hold up lead changes for minutes.
+function showGag(g) {
+  if (bannerQueue.length > 3) return;
+  const who = g.n ? `<b>${esc(g.n)}</b>` : 'Someone';
+  if (g.k === 'selfpass') {
+    const c = prev?.categories?.[g.c];
+    banner(`🪞 SELF-PASS! ${who} just voted for their own <b>${esc(g.x)}</b>. Illegal in ultimate, legal at Christmas… but we all saw it.`, c?.color || '#9b5de5');
+  } else if (g.k === 'bribe') {
+    banner(`🍪 BRIBERY ALERT! ${who} just tried to bribe the Commissioner with ${esc(g.x)}. <b>DENIED.</b>`, '#f4a261');
+    whistle();
   }
 }
 
@@ -317,7 +332,7 @@ function renderPodium(c, advanced) {
     <div class="cer-kicker">${esc(cat.emoji)} The Golden Disc for</div>
     <h1 class="cer-title" style="--c:${esc(cat.color)}">${esc(cat.title)}</h1>
     <div class="cer-sub">${esc(cat.sub)}</div>
-    ${intro ? '<div class="cer-intro"><div class="cer-disc"></div><p>…and the nominees have been tallied.</p></div>' : `<div class="podium">${slots}</div>`}`;
+    ${intro ? `<div class="cer-intro"><div class="cer-disc"></div><p>…and the nominees have been tallied.<br>${({ 1: 'Only the champion', 2: 'The top 2', 3: 'The top 3' })[c.limit] || `The top ${c.limit || 3}`} take the podium.</p></div>` : `<div class="podium">${slots}</div>`}`;
 
   if (advanced) {
     drumroll(2.2);
