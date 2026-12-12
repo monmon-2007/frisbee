@@ -1,4 +1,5 @@
 import { $, esc, api, snow, toast } from '/shared.js';
+import { CAST, castKey, head, shades, cameo } from '/cast.js';
 
 snow();
 
@@ -82,6 +83,17 @@ async function loadLive() {
 }
 
 // ---------- Login ----------
+// The Check-in Queen runs the login desk.
+const GREETINGS = ["Welcome to the party! 🎄 Name, please. I've got the list. 📋", "Next! 📋 Full name, please. Yes, the real one.", 'Checking everyone in! 📋 No name, no baklava.'];
+function greet(html, mood = 'talk') {
+  $('#greeter').innerHTML = `${head('checkin', mood)}<div class="say">${html}</div>`;
+}
+greet(GREETINGS[Math.floor(Math.random() * GREETINGS.length)], 'boing');
+let greetedFirst = '';
+$('#first').addEventListener('change', () => {
+  const f = $('#first').value.trim().split(' ')[0];
+  if (f && f !== greetedFirst && !$('#last').value.trim()) { greetedFirst = f; greet(`Hi <b>${esc(f)}</b>! 👋 Last name too, please. There's more than one of everybody here.`); }
+});
 async function login(first, last, extra = {}) {
   const btn = $('#loginBtn');
   btn.disabled = true; btn.textContent = 'Checking the roster…';
@@ -91,10 +103,16 @@ async function login(first, last, extra = {}) {
     const r = await api('session', { body: { first, last, deviceId: deviceId(), ...fps, incognito, ...extra } });
     if (r.data.busted) return showFoul(r.data);
     if (r.data.sneaky) return showSneaky(r.data, first, last);
-    if (!r.ok) { $('#loginErr').textContent = r.data.error || 'Something went wrong. Try again.'; return; }
+    if (!r.ok) {
+      if (r.status === 404) {
+        greet(`Hmm… <b>${esc(`${first} ${last}`.trim())}</b> isn't on my list. 📋 Full first name, check the spelling… or come find me at the desk.`, 'shake');
+      } else $('#loginErr').textContent = r.data.error || 'Something went wrong. Try again.';
+      return;
+    }
     state.session = r.data;
+    if (!extra.silent) setTimeout(() => cameo('checkin', `✅ You're checked in, <b>${esc(r.data.name.split(' ')[0])}</b>! Grab a plate and go vote. 🎄`), 500);
     localStorage.setItem(LS.session, JSON.stringify({ name: r.data.name }));
-    if (r.data.incognito && !extra.silent) setTimeout(() => toast('🕶️ Incognito spotted. Bold move. The refs have noted it.', 4000), 600);
+    if (r.data.incognito && !extra.silent) setTimeout(() => cameo('security', '🕵️ Incognito mode? Bold. I have noted it. I note <i>everything</i>.', 4500), 4800);
     await goCategories(true);
   } catch {
     $('#loginErr').textContent = "Can't reach the field. Check your connection and try again.";
@@ -129,6 +147,7 @@ function showFoul(d) {
   $('#foulCall').textContent = d.call;
   $('#foulText').textContent = d.text;
   $('#foulReal').textContent = d.real;
+  $('#foulDesk').innerHTML = head('checkin', 'shake');
   $('#foulCode').textContent = d.code;
   $('#foulBack').textContent = `My bad, I'm ${d.real} 🙈`;
   $('#foulBack').onclick = () => { $('#foul').classList.remove('show'); loginAs(d.real); };
@@ -344,6 +363,12 @@ async function submitVote() {
   document.body.appendChild(box);
   setTimeout(() => box.remove(), 1200);
   toast(['Caught in the end zone! 🙌', 'Huge throw! 🥏', 'Point scored! 🎄', 'Callahan! 🔥'][Math.floor(Math.random() * 4)]);
+  if (!r.data.selfPass?.length && Math.random() < 0.5) setTimeout(() => cameo('pres', [
+    'Thank you for your service. 🫡 Democracy is alive at this party.',
+    'A vote well thrown. 🫡 The President is proud of you.',
+    'Every vote counts. Especially yours. Now go grab dessert. 🫡',
+    "Noted for the record. 🫡 You're a model citizen of this frisbee nation.",
+  ][Math.floor(Math.random() * 4)]), 1800);
   setTimeout(() => goCategories(true), 700);
   if (r.data.selfPass?.length) setTimeout(() => showSelfPass(r.data.selfPass), 900);
 }
@@ -351,6 +376,7 @@ async function submitVote() {
 // ---------- Gags ----------
 function showSelfPass(names) {
   const list = names.map((n) => `<b>${esc(n)}</b>`).join(' and ');
+  $('#selfWho').innerHTML = head('security', 'boing', shades);
   $('#selfText').innerHTML = `You just voted for your own ${list}. 🥏 Illegal in ultimate, legal at Christmas… but the TV will know.`;
   $('#selfpass').classList.add('show');
   navigator.vibrate?.([60, 40, 60]);
@@ -367,7 +393,13 @@ $('#goBribe').addEventListener('click', async () => {
     if (!r.ok) { toast(r.data.error || 'The Commissioner is busy. Try again.'); return; }
     $('#bribeGift').textContent = r.data.gift + '.';
     $('#bribeWhy').textContent = r.data.refusal;
-    const stamp = $('#bribe .stamp'); stamp.style.animation = 'none'; void stamp.offsetWidth; stamp.style.animation = '';
+    const veto = !!r.data.veto;
+    $('#bribeWho').innerHTML = veto ? head('pres', 'talk') : '🍪';
+    $('#bribeWho').classList.toggle('gag-emoji', !veto);
+    $('#bribeTitle').textContent = veto ? 'This one went all the way to the President. You offered…' : 'You slid the Commissioner…';
+    const stamp = $('#bribe .stamp');
+    stamp.textContent = veto ? 'VETOED' : 'DENIED';
+    stamp.classList.toggle('veto', veto); stamp.style.animation = 'none'; void stamp.offsetWidth; stamp.style.animation = '';
     $('#bribe').classList.add('show');
     navigator.vibrate?.([30, 40, 200]);
   } finally { setTimeout(() => { b.disabled = false; }, 1500); }
@@ -381,7 +413,8 @@ function openSure(max) {
   dodges = 0;
   const no = $('#sureNo');
   no.textContent = 'No'; no.classList.remove('tired'); no.style.transform = '';
-  $('#sureText').textContent = `Just ONE pick? You get ${max} throws in this category. The Commissioner thinks you're leaving points on the field.`;
+  $('#sureWho').innerHTML = head('rudolph', 'boing');
+  $('#sureText').textContent = `🦌 Rudolph here. Just ONE pick? You get ${max} throws in this category. Even I pull a whole sleigh.`;
   $('#sure').classList.add('show');
 }
 function dodge() {
@@ -392,8 +425,14 @@ function dodge() {
   const y = -(40 + Math.random() * 150);
   no.style.transform = `translate(${x}px, ${y}px) rotate(${(Math.random() - 0.5) * 30}deg)`;
   no.textContent = DODGE_LINES[dodges++];
+  const r = $('#sureWho .chead');
+  r.className = 'chead shake'; clearTimeout(r._t); r._t = setTimeout(() => { r.className = 'chead'; }, 600);
   navigator.vibrate?.(20);
-  if (dodges === DODGE_LINES.length) setTimeout(() => { no.classList.add('tired'); no.style.transform = ''; no.textContent = 'ugh, fine 😮‍💨'; }, 700);
+  if (dodges === DODGE_LINES.length) setTimeout(() => {
+    no.classList.add('tired'); no.style.transform = ''; no.textContent = 'ugh, fine 😮‍💨';
+    $('#sureText').textContent = "🦌 Rudolph is tired of chasing that button. Fine, go pick some more.";
+    $('#sureWho .chead').className = 'chead nod';
+  }, 700);
   return true;
 }
 $('#sureNo').addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') dodge(); });
@@ -401,7 +440,7 @@ $('#sureNo').addEventListener('pointerdown', (e) => { if (dodges < DODGE_LINES.l
 $('#sureNo').addEventListener('click', (e) => {
   if (dodges < DODGE_LINES.length) { e.preventDefault(); return; }
   $('#sure').classList.remove('show');
-  toast('Fine. Pick some more. 🥏');
+  cameo('rudolph', 'Good call. 🦌 More picks, more points. Go on.', 3200);
 });
 $('#sureYes').addEventListener('click', () => { $('#sure').classList.remove('show'); submitVote(); });
 
@@ -479,14 +518,21 @@ $('#goJersey').addEventListener('click', () => goJersey(false));
 function renderHype() {
   const set = state.live?.reactionSet || [];
   if ($('#hypeBtns').childElementCount === set.length) return;
-  $('#hypeBtns').innerHTML = set.map((e) => `<button class="hype-btn" data-e="${esc(e)}" aria-label="Send ${esc(e)}">${esc(e)}</button>`).join('');
+  $('#hypeBtns').innerHTML = set.map((e) => {
+    const k = castKey(e);
+    return k
+      ? `<button class="hype-btn face" data-e="${esc(e)}" style="background-image:url('${CAST[k].head}')" aria-label="Send ${esc(CAST[k].hype)}"></button>`
+      : `<button class="hype-btn" data-e="${esc(e)}" aria-label="Send ${esc(e)}">${esc(e)}</button>`;
+  }).join('');
 }
 $('#hypeBtns').addEventListener('click', async (e) => {
   const b = e.target.closest('.hype-btn');
   if (!b || !state.session) return;
   const rect = b.getBoundingClientRect();
   const f = document.createElement('div');
-  f.className = 'floaty'; f.textContent = b.dataset.e;
+  f.className = 'floaty';
+  const k = castKey(b.dataset.e);
+  if (k) f.innerHTML = head(k, '', k === 'security' ? shades : ''); else f.textContent = b.dataset.e;
   f.style.left = rect.left + rect.width / 2 + 'px'; f.style.top = rect.top + 'px';
   document.body.appendChild(f);
   setTimeout(() => f.remove(), 1300);

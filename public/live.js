@@ -1,5 +1,6 @@
 // The TV: live scoreboard, lead-change banners, referee calls, floating hype, and the reveal ceremony.
 import { $, esc, api, snow, confetti } from '/shared.js';
+import { CAST, castKey, head, shades } from '/cast.js';
 
 snow(28);
 
@@ -175,12 +176,38 @@ function showGag(g) {
     const c = prev?.categories?.[g.c];
     banner(`🪞 SELF-PASS! ${who} just voted for their own <b>${esc(g.x)}</b>. Illegal in ultimate, legal at Christmas… but we all saw it.`, c?.color || '#9b5de5');
   } else if (g.k === 'bribe') {
-    banner(`🍪 BRIBERY ALERT! ${who} just tried to bribe the Commissioner with ${esc(g.x)}. <b>DENIED.</b>`, '#f4a261');
+    banner(g.v
+      ? `${head('pres', 'talk')} 🫡 PRESIDENTIAL VETO! ${who} tried to bribe their way to the top with ${esc(g.x)}. <b>President Kero said no.</b>`
+      : `🍪 BRIBERY ALERT! ${who} just tried to bribe the Commissioner with ${esc(g.x)}. <b>DENIED.</b>`, g.v ? '#3a86ff' : '#f4a261');
     whistle();
   }
 }
 
 const bannerQueue = [];
+
+// ---------- The organizers drop in now and then ----------
+// Executive orders from the President, plus notes from the rest of the crew.
+const CAST_LINES = [
+  ['pres', '📜 EXECUTIVE ORDER #1: Nobody goes home until everyone has voted. — President Kero'],
+  ['pres', "📜 EXECUTIVE ORDER #7: Everyone gets a plate. Everyone gets a vote. Everyone gets in the group photo. — President Kero"],
+  ['pres', '📜 EXECUTIVE ORDER #12: The last slice of baklava belongs to the people. — President Kero'],
+  ['pres', "📜 EXECUTIVE ORDER #23: If someone's standing alone, go say hi. That's an order. — President Kero"],
+  ['pres', '📜 EXECUTIVE ORDER #40: Bribes go through the Commissioner. Vetoes go through me. — President Kero'],
+  ['checkin', '📋 CHECK-IN DESK UPDATE: {n} players have voted so far. If you snuck past me, I know who you are.'],
+  ['checkin', "📋 Reminder from the check-in desk: one phone, one player. I've got the list. I've got the memory."],
+  ['rudolph', '🦌 Rudolph has inspected every sweater in the room. Several are under investigation.'],
+  ['rudolph', "🦌 Rudolph's antlers are picking up a strong signal: someone hasn't voted for dessert yet."],
+  ['security', '🕶️ SECURITY BRIEFING: All exits are watched. All phones are watched. The baklava is especially watched.'],
+  ['security', "🕶️ Head of Security reports: zero successful ballot-stuffers tonight. Several unsuccessful ones. We have names."],
+];
+let castIdx = Math.floor(Math.random() * CAST_LINES.length);
+function castDrop() {
+  if (bannerQueue.length || prev?.ceremony || $('#flash').classList.contains('show')) return;
+  const [k, line] = CAST_LINES[castIdx++ % CAST_LINES.length];
+  const voted = Math.max(0, ...Object.values(prev?.turnout || {}));
+  banner(`${head(k, 'talk', k === 'security' ? shades : '')}<span>${esc(line).replace('{n}', `<b>${voted}</b>`)}</span>`, CAST[k].color);
+}
+setTimeout(() => { castDrop(); setInterval(castDrop, 75000); }, 20000);
 function banner(html, color) {
   bannerQueue.push({ html, color });
   if (bannerQueue.length === 1) nextBanner();
@@ -281,8 +308,11 @@ const tvSfx = {
 function floatReactions(list) {
   list.slice(-30).forEach((r, i) => setTimeout(() => {
     const el = document.createElement('div');
-    el.className = 'rx';
-    el.innerHTML = `<span class="rx-e">${esc(r.e)}</span><span class="rx-n">${esc(r.n || '')}</span>`;
+    const k = castKey(r.e);
+    el.className = k ? 'rx rx-face' : 'rx';
+    el.innerHTML = k
+      ? `${head(k, '', k === 'security' ? shades : '')}<span class="rx-tag" style="--c:${CAST[k].color}">${esc(CAST[k].hype)}</span><span class="rx-n">${esc(r.n || '')}</span>`
+      : `<span class="rx-e">${esc(r.e)}</span><span class="rx-n">${esc(r.n || '')}</span>`;
     el.style.left = 4 + Math.random() * 88 + 'vw';
     el.style.setProperty('--sway', (Math.random() - 0.5) * 120 + 'px');
     el.style.animationDuration = 3.5 + Math.random() * 1.5 + 's';
@@ -332,7 +362,7 @@ function renderPodium(c, advanced) {
     <div class="cer-kicker">${esc(cat.emoji)} The Golden Disc for</div>
     <h1 class="cer-title" style="--c:${esc(cat.color)}">${esc(cat.title)}</h1>
     <div class="cer-sub">${esc(cat.sub)}</div>
-    ${intro ? `<div class="cer-intro"><div class="cer-disc"></div><p>…and the nominees have been tallied.<br>${({ 1: 'Only the champion', 2: 'The top 2', 3: 'The top 3' })[c.limit] || `The top ${c.limit || 3}`} take the podium.</p></div>` : `<div class="podium">${slots}</div>`}`;
+    ${intro ? `<div class="cer-intro"><div class="cer-disc"></div><p class="cer-pres">${head('pres', 'talk')}<span>By order of President Kero…</span></p><p>…the nominees have been tallied.<br>${({ 1: 'Only the champion', 2: 'The top 2', 3: 'The top 3' })[c.limit] || `The top ${c.limit || 3}`} take the podium.</p></div>` : `<div class="podium">${slots}</div>`}`;
 
   if (advanced) {
     drumroll(2.2);

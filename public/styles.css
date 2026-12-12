@@ -336,3 +336,50 @@ h2 { font-family: var(--display); font-weight: 400; font-size: clamp(22px, 5.5vw
 .sure-btns { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; min-height: 52px; }
 #sureNo { transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); touch-action: none; background: #fff; position: relative; z-index: 2; }
 #sureNo.tired { transition: none; }
+
+/* ---------- Cast: animated organizer heads ---------- */
+.chead { --size: 64px; position: relative; display: inline-block; flex: none; width: var(--size); height: var(--size); border-radius: 50%;
+  background: #223 center / cover no-repeat; border: 3px solid var(--gold); box-shadow: 0 0 0 3px var(--c, #000), 0 8px 20px rgba(0,0,0,.4);
+  animation: bob 1.6s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes bob { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-4px) rotate(4deg); } }
+/* "Talking": a puppet-style squash and wobble for a couple of seconds, then back to bobbing */
+.chead.talk { animation: talk .16s ease-in-out 12 alternate, bob 1.6s 1.9s ease-in-out infinite alternate; }
+@keyframes talk { from { transform: scale(1, 1) rotate(-3deg); } to { transform: scale(1.05, .92) rotate(3deg); } }
+.chead.shake { animation: headShake .5s ease-in-out infinite; }
+@keyframes headShake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+.chead.nod { animation: nod .4s ease-in-out 4; }
+@keyframes nod { 50% { transform: translateY(6px) rotate(2deg); } }
+.chead.boing { animation: boing .7s cubic-bezier(.2, 2, .4, 1) both, bob 1.6s .7s ease-in-out infinite alternate; }
+@keyframes boing { from { transform: scale(0) rotate(-30deg); } }
+/* Deal-with-it sunglasses for Head of Security */
+.shades { position: absolute; left: 50%; top: 38%; translate: -50% -50%; font-size: calc(var(--size) * .55); line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5));
+  animation: shadesDrop .7s .3s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes shadesDrop { from { translate: -50% -260%; opacity: 0; } 40% { opacity: 1; } }
+
+.cameo { position: fixed; left: 12px; bottom: 92px; z-index: 60; display: flex; align-items: flex-end; gap: 8px; max-width: min(360px, calc(100vw - 24px));
+  transform: translateX(-120%) rotate(-8deg); transition: transform .45s cubic-bezier(.2, 1.5, .4, 1); pointer-events: none; }
+.cameo.show { transform: none; }
+.cameo .bubble { position: relative; margin-bottom: 28px; padding: 10px 14px; border-radius: 18px 18px 18px 4px; background: #fff; color: #1b1b2a;
+  font-size: 15px; line-height: 1.35; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.cameo .bubble .who { display: block; font-family: var(--display); font-weight: 400; font-size: 11px; letter-spacing: .06em; color: var(--red); text-transform: uppercase; }
+.cameo .bubble::before { content: ''; position: absolute; left: -7px; bottom: 6px; border: 8px solid transparent; border-right-color: #fff; border-left: 0; }
+
+/* Character portraits inside the gag cards */
+.gag-card .chead { --size: 92px; margin-bottom: 4px; }
+.hype-btn.face { padding: 0; background: center / cover no-repeat; border: 2px solid var(--gold); }
+@media (prefers-reduced-motion: reduce) { .chead, .chead.talk, .chead.shake, .chead.nod, .chead.boing, .shades { animation: none; } }
+
+.hype-btns { overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.hype-btns::-webkit-scrollbar { display: none; }
+.hype-btn { flex: none; width: 40px; height: 40px; }
+.floaty .chead { --size: 44px; animation: none; border-width: 2px; }
+
+/* The Check-in Queen at the top of the login card */
+.greeter { display: flex; align-items: center; gap: 12px; margin: -4px 0 14px; }
+.greeter .chead { --size: 72px; }
+.greeter .say { position: relative; flex: 1; padding: 10px 14px; border-radius: 16px; background: #fff; color: #1b1b2a; font-size: 15px; line-height: 1.35;
+  animation: capPop .35s cubic-bezier(.2, 1.8, .4, 1); }
+.greeter .say::before { content: ''; position: absolute; left: -7px; top: 50%; translate: 0 -50%; border: 8px solid transparent; border-right-color: #fff; border-left: 0; }
+.desk-ref { display: flex; align-items: center; gap: 10px; text-align: left; }
+.desk-ref .chead { --size: 46px; border-width: 2px; }
+.stamp.veto { color: #3a86ff; border-color: #3a86ff; }

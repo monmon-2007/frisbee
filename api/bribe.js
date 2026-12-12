@@ -1,7 +1,7 @@
 // POST /api/bribe  { token }   Offer the Commissioner a bribe. It is always refused,
 // and the TV announces the attempt to the whole room.
 import { store } from '../lib/store.js';
-import { BRIBE_GIFTS, BRIBE_REFUSALS } from '../lib/config.js';
+import { BRIBE_GIFTS, BRIBE_REFUSALS, PRES_VETOES } from '../lib/config.js';
 import { session, send, method } from '../lib/util.js';
 
 export default async function handler(req, res) {
@@ -17,11 +17,14 @@ export default async function handler(req, res) {
   const n = await store.hincrby('bribesBy', s.u, 1);
   // Walk through every refusal before repeating; start somewhere different per person.
   const offset = [...s.u].reduce((a, ch) => a + ch.charCodeAt(0), 0);
-  const refusal = BRIBE_REFUSALS[(offset + n - 1) % BRIBE_REFUSALS.length];
+  const veto = n % 3 === 0;
+  const refusal = veto
+    ? PRES_VETOES[(offset + n / 3 - 1) % PRES_VETOES.length]
+    : BRIBE_REFUSALS[(offset + n - 1) % BRIBE_REFUSALS.length];
   const gift = BRIBE_GIFTS[Math.floor(Math.random() * BRIBE_GIFTS.length)];
 
   const name = await store.hget('names', s.u);
-  await store.lpush('gags', JSON.stringify({ t: Date.now(), k: 'bribe', n: name, x: gift }));
+  await store.lpush('gags', JSON.stringify({ t: Date.now(), k: 'bribe', n: name, x: gift, v: veto }));
   await store.ltrim('gags', 0, 39);
-  send(res, 200, { ok: true, gift, refusal, count: Number(n) });
+  send(res, 200, { ok: true, gift, refusal, veto, count: Number(n) });
 }

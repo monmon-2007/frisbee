@@ -23,6 +23,7 @@
       <p class="lede">Best main dish, best dessert, ugliest sweater.<br>Three picks per category. Make every throw count.</p>
     </div>
     <form class="panel login" id="loginForm" autocomplete="on">
+      <div class="greeter" id="greeter"></div>
       <label class="field"><span>First name</span><input id="first" name="given-name" autocomplete="given-name" required></label>
       <label class="field"><span>Last name</span><input id="last" name="family-name" autocomplete="family-name" required></label>
       <div class="error" id="loginErr" role="alert"></div>
@@ -102,7 +103,7 @@
 <!-- Bribe refused (it is always refused) -->
 <div class="overlay gag" id="bribe" role="alertdialog" aria-labelledby="bribeTitle">
   <div class="gag-card">
-    <div class="gag-emoji">🍪</div>
+    <div class="gag-emoji" id="bribeWho">🍪</div>
     <h3 id="bribeTitle">You slid the Commissioner…</h3>
     <p class="gag-gift" id="bribeGift"></p>
     <div class="stamp">DENIED</div>
@@ -115,10 +116,10 @@
 <!-- Voted for your own entry -->
 <div class="overlay gag" id="selfpass" role="alertdialog" aria-labelledby="selfTitle">
   <div class="gag-card">
-    <div class="gag-emoji">🪞</div>
+    <div id="selfWho"></div>
     <h3 class="gag-call" id="selfTitle">SELF-PASS!</h3>
     <p class="gag-why" id="selfText"></p>
-    <p class="gag-small">Your vote still counts. 📺 But the TV knows.</p>
+    <p class="gag-small">🕶️ Head of Security saw that. Your vote still counts… for now.</p>
     <button class="btn block" id="selfOk">No regrets 😎</button>
   </div>
 </div>
@@ -126,7 +127,7 @@
 <!-- Only one pick: are you SURE? (the "No" button has other plans) -->
 <div class="overlay gag" id="sure" role="alertdialog" aria-labelledby="sureTitle">
   <div class="gag-card sure-card">
-    <div class="gag-emoji">🤨</div>
+    <div id="sureWho"></div>
     <h3 class="gag-call" id="sureTitle">Are you SURE?</h3>
     <p class="gag-why" id="sureText"></p>
     <div class="sure-btns">
@@ -156,7 +157,7 @@
     <div class="guard" aria-hidden="true"><div class="guard-tag">🚩 THE COMMISSIONER SAW THAT</div></div>
     <div class="foul-call" id="foulCall">FOUL!</div>
     <p class="foul-text" id="foulText"></p>
-    <p class="foul-ref">This phone is registered to <b id="foulReal"></b>. One phone, one ballot. 🎅</p>
+    <p class="foul-ref desk-ref"><span id="foulDesk"></span><span>📋 Check-in desk records show this phone was checked in as <b id="foulReal"></b>. She remembers EVERYONE.</span></p>
     <div class="stack">
       <button class="btn red block" id="foulBack"></button>
       <button class="btn ghost block" id="foulShare">We're honestly sharing a phone</button>
